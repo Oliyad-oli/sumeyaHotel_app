@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sumeya_hotel_app/core/routing/app_routes.dart';
-import 'package:sumeya_hotel_app/features/home_placeholder/presentation/screens/module_two_placeholder_screen.dart';
+import 'package:sumeya_hotel_app/features/home/presentation/screens/home_screen.dart';
 import 'package:sumeya_hotel_app/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:sumeya_hotel_app/features/splash/presentation/screens/splash_screen.dart';
 
@@ -53,10 +53,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
-        path: AppRoutes.homePlaceholder,
+        path: AppRoutes.home,
         pageBuilder: (context, state) => _buildFadeSlidePage(
           state: state,
-          child: const ModuleTwoPlaceholderScreen(),
+          child: const HomeScreen(),
         ),
       ),
     ],

@@ -39,7 +39,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   void _finishOnboarding() {
     ref.read(onboardingProvider.notifier).markCompleted();
-    context.go(AppRoutes.homePlaceholder);
+    context.go(AppRoutes.home);
   }
 
   void _goToPage(int pageIndex) {

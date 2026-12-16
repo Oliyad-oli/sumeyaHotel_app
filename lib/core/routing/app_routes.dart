@@ -4,5 +4,5 @@ class AppRoutes {
 
   static const String splash = '/';
   static const String onboarding = '/onboarding';
-  static const String homePlaceholder = '/home-placeholder';
+  static const String home = '/home';
 }
