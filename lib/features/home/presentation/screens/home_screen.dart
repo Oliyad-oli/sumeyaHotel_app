@@ -8,6 +8,7 @@ import 'package:sumeya_hotel_app/core/theme/app_typography.dart';
 import 'package:sumeya_hotel_app/core/widgets/sumeya_logo.dart';
 import 'package:sumeya_hotel_app/core/widgets/sumeya_primary_button.dart';
 import 'package:sumeya_hotel_app/features/home/presentation/providers/home_provider.dart';
+import 'package:sumeya_hotel_app/features/authentication/presentation/screens/authentication_screen.dart';
 import 'package:sumeya_hotel_app/features/rooms/presentation/screens/rooms_screen.dart';
 import 'package:sumeya_hotel_app/features/home/presentation/widgets/home_about_contact_section.dart';
 import 'package:sumeya_hotel_app/features/home/presentation/widgets/home_featured_rooms_section.dart';
@@ -44,18 +45,13 @@ class HomeScreen extends ConsumerWidget {
                     'Booking confirmations, payment receipts, and service updates will appear here in Module 9.',
                 icon: Icons.notifications_active_outlined,
               ),
-              onProfileTap: () => HomePreviewSheets.showUpcomingModuleNotice(
-                context,
-                title: 'Guest & Staff Account',
-                message:
-                    'Sign in, role selection (Customer, Admin, Cashier, Manager), and profile management arrive in Modules 5 & 6.',
-                icon: Icons.person_outline_rounded,
-              ),
+              onProfileTap: () => context.push(AppRoutes.auth),
             ),
             Expanded(
               child: switch (state.selectedNavIndex) {
                 0 => _HomeFeedBody(state: state, notifier: notifier),
                 1 => const RoomsFeedView(),
+                4 => const AuthenticationScreen(isEmbedded: true),
                 _ => _ModuleTabPlaceholder(
                     selectedIndex: state.selectedNavIndex,
                     onReturnHome: () => notifier.setNavIndex(0),

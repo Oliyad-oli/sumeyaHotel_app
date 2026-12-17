@@ -10,10 +10,17 @@ class AppRoutes {
   static const String booking = '/bookings';
   static const String bookingHistory = '/bookings/history';
   static const String bookingDetails = '/bookings/details/:id';
+  static const String auth = '/auth';
+  static const String login = '/login';
+  static const String register = '/register';
+  static const String profile = '/profile';
+  static const String resetPassword = '/auth/reset-password';
+  static const String roleAccess = '/role-access/:role';
 
   static String roomDetailsPath(String categoryId) => '/rooms/$categoryId';
   static String bookingPath(String categoryId) =>
       '/bookings?categoryId=$categoryId';
   static String bookingDetailsPath(String bookingId) =>
       '/bookings/details/$bookingId';
+  static String roleAccessPath(String role) => '/role-access/$role';
 }
