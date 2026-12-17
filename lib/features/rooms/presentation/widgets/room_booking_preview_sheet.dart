@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sumeya_hotel_app/core/constants/app_colors.dart';
 import 'package:sumeya_hotel_app/core/constants/app_spacing.dart';
+import 'package:sumeya_hotel_app/core/routing/app_routes.dart';
 import 'package:sumeya_hotel_app/core/theme/app_typography.dart';
 import 'package:sumeya_hotel_app/core/utils/currency_formatter.dart';
 import 'package:sumeya_hotel_app/core/widgets/sumeya_primary_button.dart';
 import 'package:sumeya_hotel_app/data/models/room_category.dart';
 import 'package:sumeya_hotel_app/features/home/presentation/providers/home_provider.dart';
 import 'package:sumeya_hotel_app/shared/widgets/hotel_asset_image.dart';
+import 'package:go_router/go_router.dart';
 
-/// Reservation handoff sheet shown when tapping "Book Now" in Module 3,
-/// displaying selected room, stay dates from Home search, and estimated total
-/// ahead of full Module 4 Booking & Reservation checkout.
+/// Reservation handoff sheet shown when tapping "Book Now".
 class RoomBookingPreviewSheet {
   RoomBookingPreviewSheet._();
 
@@ -48,7 +48,9 @@ class RoomBookingPreviewSheet {
                     height: 4,
                     decoration: BoxDecoration(
                       color: AppColors.border,
-                      borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.radiusPill,
+                      ),
                     ),
                   ),
                 ),
@@ -77,14 +79,14 @@ class RoomBookingPreviewSheet {
                           const SizedBox(height: 2),
                           Text(
                             category.name,
-                            style: AppTypography.headlineMedium()
-                                .copyWith(fontSize: 19),
+                            style: AppTypography.headlineMedium().copyWith(
+                              fontSize: 19,
+                            ),
                           ),
                           Text(
                             '${CurrencyFormatter.formatEtb(category.baseRateEtb)} / night',
-                            style: AppTypography.mono(
-                              color: AppColors.emerald,
-                            ).copyWith(fontSize: 13),
+                            style: AppTypography.mono(color: AppColors.emerald)
+                                .copyWith(fontSize: 13),
                           ),
                         ],
                       ),
@@ -126,14 +128,17 @@ class RoomBookingPreviewSheet {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Complete guest registration, tax calculation, and booking confirmation will be implemented next in Module 4 (Booking and Reservation).',
+                  'Continue to select your stay, enter guest details, and confirm your reservation.',
                   style: AppTypography.bodyMedium().copyWith(fontSize: 12.5),
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 SumeyaPrimaryButton(
-                  label: 'Got It',
+                  label: 'Continue to Reservation',
                   backgroundColor: AppColors.emerald,
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    context.push(AppRoutes.bookingPath(category.id));
+                  },
                 ),
               ],
             ),
@@ -162,12 +167,13 @@ class _SummaryRow extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: AppTypography.bodyMedium(
-              color: emphasize ? AppColors.emerald : AppColors.textMuted,
-            ).copyWith(
-              fontSize: 13,
-              fontWeight: emphasize ? FontWeight.w600 : FontWeight.w400,
-            ),
+            style:
+                AppTypography.bodyMedium(
+                  color: emphasize ? AppColors.emerald : AppColors.textMuted,
+                ).copyWith(
+                  fontSize: 13,
+                  fontWeight: emphasize ? FontWeight.w600 : FontWeight.w400,
+                ),
           ),
         ),
         const SizedBox(width: 8),
@@ -176,13 +182,10 @@ class _SummaryRow extends StatelessWidget {
             value,
             textAlign: TextAlign.right,
             style: emphasize
-                ? AppTypography.mono(color: AppColors.goldHover).copyWith(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
-                  )
-                : AppTypography.titleMedium(
-                    color: AppColors.emerald,
-                  ).copyWith(fontSize: 13),
+                ? AppTypography.mono(color: AppColors.goldHover)
+                      .copyWith(fontSize: 14.5, fontWeight: FontWeight.w700)
+                : AppTypography.titleMedium(color: AppColors.emerald)
+                      .copyWith(fontSize: 13),
           ),
         ),
       ],

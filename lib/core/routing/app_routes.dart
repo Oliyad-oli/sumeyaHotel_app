@@ -7,6 +7,13 @@ class AppRoutes {
   static const String home = '/home';
   static const String rooms = '/rooms';
   static const String roomDetails = '/rooms/:id';
+  static const String booking = '/bookings';
+  static const String bookingHistory = '/bookings/history';
+  static const String bookingDetails = '/bookings/details/:id';
 
   static String roomDetailsPath(String categoryId) => '/rooms/$categoryId';
+  static String bookingPath(String categoryId) =>
+      '/bookings?categoryId=$categoryId';
+  static String bookingDetailsPath(String bookingId) =>
+      '/bookings/details/$bookingId';
 }

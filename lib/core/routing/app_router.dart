@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sumeya_hotel_app/core/routing/app_routes.dart';
 import 'package:sumeya_hotel_app/features/home/presentation/screens/home_screen.dart';
+import 'package:sumeya_hotel_app/features/bookings/presentation/screens/booking_history_screen.dart';
+import 'package:sumeya_hotel_app/features/bookings/presentation/screens/booking_detail_screen.dart';
+import 'package:sumeya_hotel_app/features/bookings/presentation/screens/booking_screen.dart';
 import 'package:sumeya_hotel_app/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:sumeya_hotel_app/features/rooms/presentation/screens/room_details_screen.dart';
 import 'package:sumeya_hotel_app/features/rooms/presentation/screens/rooms_screen.dart';
@@ -42,31 +45,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: AppRoutes.splash,
-        pageBuilder: (context, state) => _buildFadeSlidePage(
-          state: state,
-          child: const SplashScreen(),
-        ),
+        pageBuilder: (context, state) =>
+            _buildFadeSlidePage(state: state, child: const SplashScreen()),
       ),
       GoRoute(
         path: AppRoutes.onboarding,
-        pageBuilder: (context, state) => _buildFadeSlidePage(
-          state: state,
-          child: const OnboardingScreen(),
-        ),
+        pageBuilder: (context, state) =>
+            _buildFadeSlidePage(state: state, child: const OnboardingScreen()),
       ),
       GoRoute(
         path: AppRoutes.home,
-        pageBuilder: (context, state) => _buildFadeSlidePage(
-          state: state,
-          child: const HomeScreen(),
-        ),
+        pageBuilder: (context, state) =>
+            _buildFadeSlidePage(state: state, child: const HomeScreen()),
       ),
       GoRoute(
         path: AppRoutes.rooms,
-        pageBuilder: (context, state) => _buildFadeSlidePage(
-          state: state,
-          child: const RoomsScreen(),
-        ),
+        pageBuilder: (context, state) =>
+            _buildFadeSlidePage(state: state, child: const RoomsScreen()),
       ),
       GoRoute(
         path: AppRoutes.roomDetails,
@@ -74,6 +69,31 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           state: state,
           child: RoomDetailsScreen(
             categoryId: state.pathParameters['id'] ?? '',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.booking,
+        pageBuilder: (context, state) => _buildFadeSlidePage(
+          state: state,
+          child: BookingScreen(
+            categoryId: state.uri.queryParameters['categoryId'],
+          ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.bookingHistory,
+        pageBuilder: (context, state) => _buildFadeSlidePage(
+          state: state,
+          child: const BookingHistoryScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.bookingDetails,
+        pageBuilder: (context, state) => _buildFadeSlidePage(
+          state: state,
+          child: BookingDetailScreen(
+            bookingId: state.pathParameters['id'] ?? '',
           ),
         ),
       ),
