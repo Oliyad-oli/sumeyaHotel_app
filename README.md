@@ -1,19 +1,19 @@
-# sumeya_hotel_app
+Sumeya Hotel
 
-A new Flutter project.
+Welcome to Sumeya Hotel, your premier destination for warm Ethiopian hospitality, comfortable accommodations, and memorable dining experiences in Harar, Ethiopia.
 
-## Getting Started
+About the Sumeya Hotel App
 
-This project is a starting point for a Flutter application.
+This is the official mobile application for Sumeya Hotel, designed to bring convenience, comfort, and personalized service right to our guests' fingertips. Whether you are planning your stay or already visiting us, the app makes every part of your experience effortless.
 
-A few resources to get you started if this is your first Flutter project:
+What You Can Do
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+• Explore Rooms & Suites: View detailed descriptions, amenities, and photos of our accommodations before you book.
+• Instant Room Reservations: Check room availability and reserve your stay in just a few taps.
+• Restaurant & Dining: Browse our dining menu, discover local and international dishes, and order directly for room service or table dining.
+• Hotel Services & Amenities: Request housekeeping, laundry, airport transfers, and other guest services anytime during your stay.
+• Stay Connected: Receive booking confirmations, special offers, and quick assistance from our 24-hour front desk.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Experience Sumeya Hotel
 
-# sumeyaHotel_app
+At Sumeya Hotel, we combine modern comfort with authentic hospitality to ensure every guest feels right at home.
