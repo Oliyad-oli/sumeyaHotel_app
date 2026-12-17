@@ -11,6 +11,7 @@ class RoomCategory {
   final bool balconyIncluded;
   final List<String> amenities;
   final String imageAsset;
+  final List<String> galleryAssets;
   final int availableUnits;
   final bool featured;
 
@@ -26,7 +27,11 @@ class RoomCategory {
     required this.balconyIncluded,
     required this.amenities,
     required this.imageAsset,
+    this.galleryAssets = const [],
     required this.availableUnits,
     this.featured = true,
   });
+
+  List<String> get effectiveGallery =>
+      galleryAssets.isNotEmpty ? galleryAssets : [imageAsset];
 }

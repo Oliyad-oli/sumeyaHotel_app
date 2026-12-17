@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sumeya_hotel_app/core/constants/app_colors.dart';
 import 'package:sumeya_hotel_app/core/constants/app_spacing.dart';
+import 'package:sumeya_hotel_app/core/routing/app_routes.dart';
 import 'package:sumeya_hotel_app/core/theme/app_typography.dart';
 import 'package:sumeya_hotel_app/core/widgets/sumeya_logo.dart';
 import 'package:sumeya_hotel_app/core/widgets/sumeya_primary_button.dart';
 import 'package:sumeya_hotel_app/features/home/presentation/providers/home_provider.dart';
+import 'package:sumeya_hotel_app/features/rooms/presentation/screens/rooms_screen.dart';
 import 'package:sumeya_hotel_app/features/home/presentation/widgets/home_about_contact_section.dart';
 import 'package:sumeya_hotel_app/features/home/presentation/widgets/home_featured_rooms_section.dart';
 import 'package:sumeya_hotel_app/features/home/presentation/widgets/home_header.dart';
@@ -50,12 +53,14 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
             Expanded(
-              child: state.selectedNavIndex == 0
-                  ? _HomeFeedBody(state: state, notifier: notifier)
-                  : _ModuleTabPlaceholder(
-                      selectedIndex: state.selectedNavIndex,
-                      onReturnHome: () => notifier.setNavIndex(0),
-                    ),
+              child: switch (state.selectedNavIndex) {
+                0 => _HomeFeedBody(state: state, notifier: notifier),
+                1 => const RoomsFeedView(),
+                _ => _ModuleTabPlaceholder(
+                    selectedIndex: state.selectedNavIndex,
+                    onReturnHome: () => notifier.setNavIndex(0),
+                  ),
+              },
             ),
           ],
         ),
@@ -155,10 +160,8 @@ class _HomeFeedBody extends StatelessWidget {
               const SizedBox(height: AppSpacing.xl),
               HomeFeaturedRoomsSection(
                 rooms: state.featuredRooms,
-                onRoomTap: (room) => HomePreviewSheets.showRoomQuickPreview(
-                  context,
-                  room: room,
-                ),
+                onRoomTap: (room) =>
+                    context.push(AppRoutes.roomDetailsPath(room.id)),
                 onSeeAllTap: () => notifier.setNavIndex(1),
               ),
               const SizedBox(height: AppSpacing.xl),

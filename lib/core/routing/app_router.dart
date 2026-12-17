@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:sumeya_hotel_app/core/routing/app_routes.dart';
 import 'package:sumeya_hotel_app/features/home/presentation/screens/home_screen.dart';
 import 'package:sumeya_hotel_app/features/onboarding/presentation/screens/onboarding_screen.dart';
+import 'package:sumeya_hotel_app/features/rooms/presentation/screens/room_details_screen.dart';
+import 'package:sumeya_hotel_app/features/rooms/presentation/screens/rooms_screen.dart';
 import 'package:sumeya_hotel_app/features/splash/presentation/screens/splash_screen.dart';
 
 CustomTransitionPage<void> _buildFadeSlidePage({
@@ -57,6 +59,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => _buildFadeSlidePage(
           state: state,
           child: const HomeScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.rooms,
+        pageBuilder: (context, state) => _buildFadeSlidePage(
+          state: state,
+          child: const RoomsScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.roomDetails,
+        pageBuilder: (context, state) => _buildFadeSlidePage(
+          state: state,
+          child: RoomDetailsScreen(
+            categoryId: state.pathParameters['id'] ?? '',
+          ),
         ),
       ),
     ],

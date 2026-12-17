@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sumeya_hotel_app/data/mock_data/home_mock_data.dart';
+import 'package:sumeya_hotel_app/data/mock_data/rooms_mock_data.dart';
 import 'package:sumeya_hotel_app/data/models/hotel_info.dart';
 import 'package:sumeya_hotel_app/data/models/hotel_service.dart';
 import 'package:sumeya_hotel_app/data/models/menu_item.dart';
@@ -22,7 +23,7 @@ class LocalHomeRepository implements HomeRepository {
   HotelInfo getHotelInfo() => HomeMockData.hotelInfo;
 
   @override
-  List<RoomCategory> getFeaturedRooms() => HomeMockData.featuredRooms;
+  List<RoomCategory> getFeaturedRooms() => RoomsMockData.categories;
 
   @override
   List<HotelService> getPopularServices() => HomeMockData.popularServices;

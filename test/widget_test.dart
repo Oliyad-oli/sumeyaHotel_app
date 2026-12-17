@@ -124,7 +124,7 @@ void main() {
     expect(find.text('About Sumeya Hotel'), findsOneWidget);
     expect(find.text('Contact & Location'), findsOneWidget);
 
-    // Bottom Navigation switch to Rooms placeholder & back
+    // Bottom Navigation switch to Rooms & Bookings placeholder & back
     await tester.tap(
       find.descendant(
         of: find.byType(NavigationBar),
@@ -132,7 +132,16 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Rooms & Room Details'), findsOneWidget);
+    expect(find.text('Rooms & Executive Suites'), findsOneWidget);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Bookings'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Booking & Reservations'), findsOneWidget);
 
     await tester.tap(find.text('Back to Home'));
     await tester.pumpAndSettle();
@@ -209,5 +218,97 @@ void main() {
 
     expect(find.byType(ErrorWidget), findsNothing);
     expect(find.text('Check Room Availability'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Rooms tab supports search, filter, price sort, and opens RoomDetailsScreen',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_buildTestApp());
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(AppStrings.skip));
+    await tester.pumpAndSettle();
+
+    // Open Rooms tab
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Rooms'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Rooms & Executive Suites'), findsOneWidget);
+    expect(find.text('Standard Single Room'), findsOneWidget);
+
+    // Search for King suite
+    await tester.enterText(find.byType(TextField), 'King');
+    await tester.pumpAndSettle();
+
+    expect(find.text('King / Executive Suite'), findsOneWidget);
+    expect(find.text('Standard Single Room'), findsNothing);
+
+    // Reset filters
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+    expect(find.text('Standard Single Room'), findsOneWidget);
+
+    // Sort by Price: High to Low
+    await tester.tap(find.text('Sort'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Price: High to Low'));
+    await tester.pumpAndSettle();
+    expect(find.text('High → Low'), findsOneWidget);
+
+    // First card is now King / Executive Suite -> open RoomDetailsScreen
+    await tester.ensureVisible(find.text('Details').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Details').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 / 4'), findsOneWidget);
+    expect(find.text('Room Overview'), findsOneWidget);
+    expect(find.text('Included Facilities & Amenities'), findsOneWidget);
+    expect(find.text('Room Units & Availability Status'), findsOneWidget);
+
+    // Tap Book Now on RoomDetailsScreen
+    await tester.tap(find.text('Book Now'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ready to Reserve'), findsOneWidget);
+    expect(find.text('Estimated Room Subtotal'), findsOneWidget);
+  });
+
+  testWidgets('Rooms grid adapts cleanly on tablet viewport without overflow',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(820, 1180);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_buildTestApp());
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(AppStrings.skip));
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Rooms'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Standard Single Room'), findsOneWidget);
+    expect(find.text('Double / Twin Room'), findsOneWidget);
+    expect(find.text('King / Executive Suite'), findsOneWidget);
+    expect(find.byType(ErrorWidget), findsNothing);
   });
 }

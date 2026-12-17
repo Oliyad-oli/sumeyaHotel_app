@@ -17,6 +17,7 @@ class AppAssets {
   static const String doubleBeds = 'assets/images/sumeya-hotel-13.jpg';
   static const String doubleSeating = 'assets/images/sumeya-hotel-16.jpg';
   static const String singleRoomDesk = 'assets/images/sumeya-hotel-8.jpg';
+  static const String roomWindowCorner = 'assets/images/sumeya-hotel-3.jpg';
   static const String roomSittingLounge = 'assets/images/sumeya-hotel-7.jpg';
   static const String bathroom = 'assets/images/sumeya-hotel-2.jpg';
   static const String steamShower = 'assets/images/sumeya-hotel-4.jpg';
