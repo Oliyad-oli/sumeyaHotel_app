@@ -81,6 +81,10 @@ class BookingDetailScreen extends ConsumerWidget {
         ],
       ),
     );
+    if (!context.mounted) {
+      controller.dispose();
+      return;
+    }
     if (confirmed == true) {
       ref.read(bookingsProvider.notifier).cancel(booking.id, controller.text);
     }

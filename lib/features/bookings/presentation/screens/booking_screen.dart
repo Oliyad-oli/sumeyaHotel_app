@@ -75,6 +75,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
       firstDate: first,
       lastDate: DateTime.now().add(const Duration(days: 365)),
     );
+    if (!mounted) return;
     if (picked == null) return;
     setState(() {
       if (isCheckIn) {

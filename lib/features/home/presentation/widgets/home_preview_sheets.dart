@@ -31,6 +31,7 @@ class HomePreviewSheets {
         ),
       ),
       builder: (context) {
+        final router = GoRouter.of(context);
         return DraggableScrollableSheet(
           expand: false,
           initialChildSize: 0.65,
@@ -98,7 +99,7 @@ class HomePreviewSheets {
                     child: InkWell(
                       onTap: () {
                         Navigator.of(context).pop();
-                        context.push(AppRoutes.roomDetailsPath(room.id));
+                        router.push(AppRoutes.roomDetailsPath(room.id));
                       },
                       child: Row(
                         children: [

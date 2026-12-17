@@ -35,6 +35,7 @@ class RoomBookingPreviewSheet {
         ),
       ),
       builder: (context) {
+        final router = GoRouter.of(context);
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
@@ -137,7 +138,7 @@ class RoomBookingPreviewSheet {
                   backgroundColor: AppColors.emerald,
                   onPressed: () {
                     Navigator.of(context).pop();
-                    context.push(AppRoutes.bookingPath(category.id));
+                    router.push(AppRoutes.bookingPath(category.id));
                   },
                 ),
               ],

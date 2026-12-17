@@ -64,6 +64,23 @@ void main() {
     expect(reset.user, isNotNull);
     expect(login.user?.email, 'guest@sumeyahotel.et');
   });
+
+  test('profile update modifies the authenticated guest data', () async {
+    final storage = _FakeAuthSessionStorage();
+    final repository = AuthenticationRepository(storage: storage);
+
+    final login = await repository.login('guest@sumeyahotel.et', 'Sumeya@2026');
+    final updated = await repository.updateProfile(
+      userId: login.user!.id,
+      name: 'Updated Guest',
+      phone: '+251 91 999 8888',
+      nationality: 'Kenya',
+    );
+
+    expect(updated.user?.name, 'Updated Guest');
+    expect(updated.user?.phone, '+251 91 999 8888');
+    expect(updated.user?.nationality, 'Kenya');
+  });
 }
 
 class _FakeAuthSessionStorage implements AuthSessionStorage {

@@ -112,6 +112,25 @@ class AuthenticationRepository {
     return AuthResult(user: user);
   }
 
+  Future<AuthResult> updateProfile({
+    required String userId,
+    required String name,
+    required String phone,
+    required String nationality,
+  }) async {
+    final index = _users.indexWhere((user) => user.id == userId);
+    if (index == -1) {
+      return const AuthResult(error: 'The account could not be found.');
+    }
+    final updated = _users[index].copyWith(
+      name: name.trim(),
+      phone: phone.trim(),
+      nationality: nationality.trim(),
+    );
+    _users[index] = updated;
+    return AuthResult(user: updated);
+  }
+
   Future<AuthUser?> restoreSession() async {
     final session = await _storage.readAuthSession();
     if (session == null) return null;

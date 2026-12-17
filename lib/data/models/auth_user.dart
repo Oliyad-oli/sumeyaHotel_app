@@ -38,6 +38,17 @@ class AuthUser {
     required this.nationality,
     required this.role,
   });
+
+  AuthUser copyWith({String? name, String? phone, String? nationality}) {
+    return AuthUser(
+      id: id,
+      name: name ?? this.name,
+      email: email,
+      phone: phone ?? this.phone,
+      nationality: nationality ?? this.nationality,
+      role: role,
+    );
+  }
 }
 
 class AuthSession {

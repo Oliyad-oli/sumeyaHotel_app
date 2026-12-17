@@ -124,6 +124,34 @@ class AuthenticationNotifier extends Notifier<AuthenticationState> {
     return result;
   }
 
+  Future<AuthResult> updateProfile({
+    required String name,
+    required String phone,
+    required String nationality,
+  }) async {
+    final currentUser = state.user;
+    if (currentUser == null) {
+      return const AuthResult(error: 'Please sign in to update your profile.');
+    }
+    state = state.copyWith(isLoading: true, clearError: true);
+    final result = await ref
+        .read(authenticationRepositoryProvider)
+        .updateProfile(
+          userId: currentUser.id,
+          name: name,
+          phone: phone,
+          nationality: nationality,
+        );
+    state = state.copyWith(
+      user: result.user,
+      clearUser: result.user == null,
+      isLoading: false,
+      error: result.error,
+      clearError: result.error == null,
+    );
+    return result;
+  }
+
   Future<void> logout() async {
     state = state.copyWith(isLoading: true, clearError: true);
     await ref.read(authenticationRepositoryProvider).logout();

@@ -146,6 +146,35 @@ void main() {
     await tester.tap(find.text('Back to Home'));
     await tester.pumpAndSettle();
     expect(find.text('Check Room Availability'), findsOneWidget);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Services'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Hotel Services'), findsOneWidget);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Profile'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome Back'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Home'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Check Room Availability'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Home Screen adapts cleanly on tablet viewport without overflow',
@@ -282,6 +311,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ready to Reserve'), findsOneWidget);
     expect(find.text('Estimated Room Subtotal'), findsOneWidget);
+
+    await tester.tap(find.text('Continue to Reservation'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dates & Occupancy'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Rooms grid adapts cleanly on tablet viewport without overflow',
