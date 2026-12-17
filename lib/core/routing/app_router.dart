@@ -7,6 +7,7 @@ import 'package:sumeya_hotel_app/features/authentication/presentation/screens/au
 import 'package:sumeya_hotel_app/features/authentication/presentation/screens/role_access_screen.dart';
 import 'package:sumeya_hotel_app/features/profile/presentation/screens/profile_screen.dart';
 import 'package:sumeya_hotel_app/features/services/presentation/screens/services_screen.dart';
+import 'package:sumeya_hotel_app/features/restaurant/presentation/screens/restaurant_screen.dart';
 import 'package:sumeya_hotel_app/features/bookings/presentation/screens/booking_history_screen.dart';
 import 'package:sumeya_hotel_app/features/bookings/presentation/screens/booking_detail_screen.dart';
 import 'package:sumeya_hotel_app/features/bookings/presentation/screens/booking_screen.dart';
@@ -140,6 +141,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             serviceId: state.pathParameters['id'] ?? '',
           ),
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.restaurant,
+        pageBuilder: (context, state) =>
+            _buildFadeSlidePage(state: state, child: const RestaurantScreen()),
       ),
       GoRoute(
         path: AppRoutes.resetPassword,

@@ -189,14 +189,7 @@ class _HomeFeedBody extends StatelessWidget {
               const SizedBox(height: AppSpacing.xl),
               HomeRestaurantPreviewSection(
                 menuItems: state.restaurantPreview,
-                onExploreMenuTap: () =>
-                    HomePreviewSheets.showUpcomingModuleNotice(
-                  context,
-                  title: 'Restaurant & Dining',
-                  message:
-                      'Full menu categories, item details, and room service ordering will arrive in Module 8.',
-                  icon: Icons.restaurant_menu_rounded,
-                ),
+                onExploreMenuTap: () => context.push(AppRoutes.restaurant),
               ),
               const SizedBox(height: AppSpacing.xl),
               HomeAboutContactSection(

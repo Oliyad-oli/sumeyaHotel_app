@@ -7,6 +7,7 @@ class MenuItem {
   final double priceEtb;
   final String? dietary;
   final String imageAsset;
+  final bool available;
 
   const MenuItem({
     required this.id,
@@ -16,5 +17,6 @@ class MenuItem {
     required this.priceEtb,
     this.dietary,
     required this.imageAsset,
+    this.available = true,
   });
 }

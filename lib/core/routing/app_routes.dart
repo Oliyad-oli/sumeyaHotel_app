@@ -16,6 +16,7 @@ class AppRoutes {
   static const String profile = '/profile';
   static const String services = '/services';
   static const String serviceDetails = '/services/:id';
+  static const String restaurant = '/restaurant';
   static const String resetPassword = '/auth/reset-password';
   static const String roleAccess = '/role-access/:role';
 
