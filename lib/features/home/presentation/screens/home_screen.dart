@@ -39,13 +39,7 @@ class HomeScreen extends ConsumerWidget {
         child: Column(
           children: [
             HomeHeader(
-              onNotificationsTap: () => HomePreviewSheets.showUpcomingModuleNotice(
-                context,
-                title: 'Notifications',
-                message:
-                    'Booking confirmations, payment receipts, and service updates will appear here in Module 9.',
-                icon: Icons.notifications_active_outlined,
-              ),
+              onNotificationsTap: () => context.push(AppRoutes.notifications),
               onProfileTap: () => context.push(AppRoutes.profile),
             ),
             Expanded(
