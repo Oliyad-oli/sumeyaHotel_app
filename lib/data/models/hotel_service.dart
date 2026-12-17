@@ -9,6 +9,8 @@ class HotelService {
   final bool complimentary;
   final bool featured;
   final String imageAsset;
+  final bool available;
+  final String availabilityLabel;
 
   const HotelService({
     required this.id,
@@ -20,5 +22,7 @@ class HotelService {
     required this.complimentary,
     required this.featured,
     required this.imageAsset,
+    this.available = true,
+    this.availabilityLabel = 'Available',
   });
 }

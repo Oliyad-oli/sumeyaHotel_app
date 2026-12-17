@@ -27,6 +27,8 @@ class AppAssets {
   static const String cafeLounge = 'assets/images/sumeya-hotel-17.jpg';
   static const String coffeeCup = 'assets/images/photo2jpg.jpg';
   static const String majlisLounge = 'assets/images/sumeya-hotel-12.jpg';
+  static const String menuCard = 'assets/images/sumeya-hotel-11.jpg';
+  static const String wifiRouter = 'assets/images/sumeya-hotel-19.jpg';
 
   // Harar Views & Landmarks
   static const String hararView = 'assets/images/sumeya-hotel-6.jpg';

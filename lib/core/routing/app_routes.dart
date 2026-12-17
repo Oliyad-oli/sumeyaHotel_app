@@ -14,6 +14,8 @@ class AppRoutes {
   static const String login = '/login';
   static const String register = '/register';
   static const String profile = '/profile';
+  static const String services = '/services';
+  static const String serviceDetails = '/services/:id';
   static const String resetPassword = '/auth/reset-password';
   static const String roleAccess = '/role-access/:role';
 
@@ -23,4 +25,5 @@ class AppRoutes {
   static String bookingDetailsPath(String bookingId) =>
       '/bookings/details/$bookingId';
   static String roleAccessPath(String role) => '/role-access/$role';
+  static String serviceDetailsPath(String serviceId) => '/services/$serviceId';
 }

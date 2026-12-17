@@ -154,7 +154,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Hotel Services'), findsOneWidget);
+    expect(find.text('Hotel Facilities & Services'), findsOneWidget);
 
     await tester.tap(
       find.descendant(

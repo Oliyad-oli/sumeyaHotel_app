@@ -9,6 +9,7 @@ import 'package:sumeya_hotel_app/core/widgets/sumeya_logo.dart';
 import 'package:sumeya_hotel_app/core/widgets/sumeya_primary_button.dart';
 import 'package:sumeya_hotel_app/features/home/presentation/providers/home_provider.dart';
 import 'package:sumeya_hotel_app/features/profile/presentation/screens/profile_screen.dart';
+import 'package:sumeya_hotel_app/features/services/presentation/screens/services_screen.dart';
 import 'package:sumeya_hotel_app/features/rooms/presentation/screens/rooms_screen.dart';
 import 'package:sumeya_hotel_app/features/home/presentation/widgets/home_about_contact_section.dart';
 import 'package:sumeya_hotel_app/features/home/presentation/widgets/home_featured_rooms_section.dart';
@@ -51,6 +52,7 @@ class HomeScreen extends ConsumerWidget {
               child: switch (state.selectedNavIndex) {
                 0 => _HomeFeedBody(state: state, notifier: notifier),
                 1 => const RoomsFeedView(),
+                3 => const ServicesFeedView(),
                 4 => const ProfileScreen(isEmbedded: true),
                 _ => _ModuleTabPlaceholder(
                     selectedIndex: state.selectedNavIndex,
@@ -163,12 +165,8 @@ class _HomeFeedBody extends StatelessWidget {
               const SizedBox(height: AppSpacing.xl),
               HomeServicesSection(
                 services: state.popularServices,
-                onServiceTap: (srv) => HomePreviewSheets.showUpcomingModuleNotice(
-                  context,
-                  title: srv.name,
-                  message: '${srv.description}\n\nSchedule: ${srv.schedule}',
-                  icon: Icons.room_service_outlined,
-                ),
+                onServiceTap: (srv) =>
+                    context.push(AppRoutes.serviceDetailsPath(srv.id)),
                 onViewAllTap: () => notifier.setNavIndex(3),
               ),
               const SizedBox(height: AppSpacing.xl),
