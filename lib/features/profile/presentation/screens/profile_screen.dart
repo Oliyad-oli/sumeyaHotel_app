@@ -62,7 +62,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.ivory,
-      appBar: AppBar(title: const Text('My Profile')),
+      appBar: AppBar(
+        title: const Text('My Profile'),
+        actions: [
+          IconButton(
+            tooltip: 'Settings',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => context.push(AppRoutes.settings),
+          ),
+        ],
+      ),
       body: SafeArea(child: body),
     );
   }
@@ -300,10 +309,24 @@ class _ProfileView extends ConsumerWidget {
                     ),
                   ),
               const SizedBox(height: AppSpacing.lg),
-              Text('Account Settings', style: AppTypography.headlineMedium()),
+              _SectionTitle(
+                title: 'Account Settings',
+                actionLabel: 'All Settings',
+                onAction: () => context.push(AppRoutes.settings),
+              ),
               const SizedBox(height: AppSpacing.sm),
               _SettingsCard(
                 children: [
+                  _SettingsTile(
+                    icon: Icons.settings_outlined,
+                    title: 'Open Settings',
+                    subtitle: 'Appearance, security, privacy, and more',
+                    trailing: IconButton(
+                      icon: const Icon(Icons.chevron_right_rounded),
+                      onPressed: () => context.push(AppRoutes.settings),
+                    ),
+                  ),
+                  const Divider(height: 1),
                   _SettingsTile(
                     icon: Icons.language_rounded,
                     title: 'Language',
@@ -363,7 +386,43 @@ class _ProfileView extends ConsumerWidget {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton(
-                  onPressed: isLoading ? null : onLogout,
+                  onPressed: isLoading
+                      ? null
+                      : () async {
+                          final confirmed = await showDialog<bool>(
+                            context: context,
+                            builder: (dialogContext) => AlertDialog(
+                              title: Text(
+                                'Sign Out',
+                                style: AppTypography.titleLarge(),
+                              ),
+                              content: Text(
+                                'Are you sure you want to sign out of Sumeya Hotel?',
+                                style: AppTypography.bodyMedium(),
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () =>
+                                      Navigator.pop(dialogContext, false),
+                                  child: const Text('Cancel'),
+                                ),
+                                ElevatedButton(
+                                  onPressed: () =>
+                                      Navigator.pop(dialogContext, true),
+                                  style: ElevatedButton.styleFrom(
+                                    minimumSize: const Size(0, 40),
+                                    backgroundColor: AppColors.crimson,
+                                    foregroundColor: AppColors.white,
+                                  ),
+                                  child: const Text('Sign Out'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (confirmed == true) {
+                            onLogout();
+                          }
+                        },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.crimson,
                     side: const BorderSide(color: AppColors.crimson),

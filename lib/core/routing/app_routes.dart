@@ -22,6 +22,7 @@ class AppRoutes {
   static const String cashierDashboard = '/cashier';
   static const String managerDashboard = '/manager';
   static const String contact = '/contact';
+  static const String settings = '/settings';
   static const String resetPassword = '/auth/reset-password';
   static const String roleAccess = '/role-access/:role';
 
