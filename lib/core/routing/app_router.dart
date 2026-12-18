@@ -3,19 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sumeya_hotel_app/core/routing/app_routes.dart';
 import 'package:sumeya_hotel_app/features/home/presentation/screens/home_screen.dart';
+import 'package:sumeya_hotel_app/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:sumeya_hotel_app/features/authentication/presentation/screens/authentication_screen.dart';
 import 'package:sumeya_hotel_app/features/authentication/presentation/screens/role_access_screen.dart';
 import 'package:sumeya_hotel_app/features/profile/presentation/screens/profile_screen.dart';
 import 'package:sumeya_hotel_app/features/services/presentation/screens/services_screen.dart';
 import 'package:sumeya_hotel_app/features/restaurant/presentation/screens/restaurant_screen.dart';
 import 'package:sumeya_hotel_app/features/notifications/presentation/screens/notifications_screen.dart';
+import 'package:sumeya_hotel_app/features/splash/presentation/screens/splash_screen.dart';
+import 'package:sumeya_hotel_app/features/rooms/presentation/screens/rooms_screen.dart';
+import 'package:sumeya_hotel_app/features/rooms/presentation/screens/room_details_screen.dart';
+import 'package:sumeya_hotel_app/features/bookings/presentation/screens/booking_screen.dart';
 import 'package:sumeya_hotel_app/features/bookings/presentation/screens/booking_history_screen.dart';
 import 'package:sumeya_hotel_app/features/bookings/presentation/screens/booking_detail_screen.dart';
-import 'package:sumeya_hotel_app/features/bookings/presentation/screens/booking_screen.dart';
-import 'package:sumeya_hotel_app/features/onboarding/presentation/screens/onboarding_screen.dart';
-import 'package:sumeya_hotel_app/features/rooms/presentation/screens/room_details_screen.dart';
-import 'package:sumeya_hotel_app/features/rooms/presentation/screens/rooms_screen.dart';
-import 'package:sumeya_hotel_app/features/splash/presentation/screens/splash_screen.dart';
+import 'package:sumeya_hotel_app/features/admin/presentation/screens/admin_dashboard_screen.dart';
 
 CustomTransitionPage<void> _buildFadeSlidePage({
   required GoRouterState state,
@@ -169,6 +170,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           child: RoleAccessScreen(
             roleName: state.pathParameters['role'] ?? 'guest',
           ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.adminDashboard,
+        pageBuilder: (context, state) => _buildFadeSlidePage(
+          state: state,
+          child: const AdminDashboardScreen(),
         ),
       ),
     ],

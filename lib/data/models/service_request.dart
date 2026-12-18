@@ -26,6 +26,22 @@ class ServiceRequest {
     required this.status,
     required this.createdAt,
   });
+
+  ServiceRequest copyWith({ServiceRequestStatus? status}) {
+    return ServiceRequest(
+      id: id,
+      reference: reference,
+      serviceId: serviceId,
+      serviceName: serviceName,
+      guestName: guestName,
+      phone: phone,
+      roomNumber: roomNumber,
+      requestedFor: requestedFor,
+      notes: notes,
+      status: status ?? this.status,
+      createdAt: createdAt,
+    );
+  }
 }
 
 class ServiceRequestDraft {

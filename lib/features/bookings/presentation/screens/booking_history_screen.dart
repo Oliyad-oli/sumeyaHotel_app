@@ -10,39 +10,51 @@ import 'package:sumeya_hotel_app/data/models/booking.dart';
 import 'package:sumeya_hotel_app/features/bookings/presentation/providers/bookings_provider.dart';
 
 class BookingHistoryScreen extends ConsumerWidget {
-  const BookingHistoryScreen({super.key});
+  final bool isEmbedded;
+
+  const BookingHistoryScreen({super.key, this.isEmbedded = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bookings = ref.watch(bookingsProvider).bookings;
 
+    final body = SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: bookings.isEmpty
+              ? _EmptyHistory(
+                  onStart: () => isEmbedded
+                      ? context.push(AppRoutes.booking)
+                      : context.go(AppRoutes.booking),
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  itemCount: bookings.length,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(height: AppSpacing.sm),
+                  itemBuilder: (context, index) {
+                    final booking = bookings[index];
+                    return _BookingCard(
+                      booking: booking,
+                      onTap: () => context.push(
+                        AppRoutes.bookingDetailsPath(booking.id),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ),
+    );
+
+    if (isEmbedded) {
+      return ColoredBox(color: AppColors.ivory, child: body);
+    }
+
     return Scaffold(
       backgroundColor: AppColors.ivory,
       appBar: AppBar(title: const Text('Booking History')),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: bookings.isEmpty
-                ? _EmptyHistory(onStart: () => context.go(AppRoutes.booking))
-                : ListView.separated(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    itemCount: bookings.length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(height: AppSpacing.sm),
-                    itemBuilder: (context, index) {
-                      final booking = bookings[index];
-                      return _BookingCard(
-                        booking: booking,
-                        onTap: () => context.push(
-                          AppRoutes.bookingDetailsPath(booking.id),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        ),
-      ),
+      body: body,
     );
   }
 }

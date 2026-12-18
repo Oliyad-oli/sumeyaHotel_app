@@ -80,6 +80,18 @@ class BookingsNotifier extends Notifier<BookingsState> {
     state = state.copyWith(bookings: repository.bookings);
   }
 
+  void updateStatus(String bookingId, BookingStatus status) {
+    final repository = ref.read(bookingsRepositoryProvider);
+    final index = repository.bookings.indexWhere(
+      (booking) => booking.id == bookingId,
+    );
+    if (index == -1) return;
+    final booking = repository.bookings[index];
+    final updated = booking.copyWith(status: status);
+    repository.replaceBooking(updated);
+    state = state.copyWith(bookings: repository.bookings);
+  }
+
   Booking? lookup(String reference, String email) {
     return ref.read(bookingsRepositoryProvider).lookup(reference, email);
   }

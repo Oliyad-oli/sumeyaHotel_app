@@ -4,9 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sumeya_hotel_app/core/constants/app_colors.dart';
 import 'package:sumeya_hotel_app/core/constants/app_spacing.dart';
 import 'package:sumeya_hotel_app/core/routing/app_routes.dart';
-import 'package:sumeya_hotel_app/core/theme/app_typography.dart';
-import 'package:sumeya_hotel_app/core/widgets/sumeya_logo.dart';
-import 'package:sumeya_hotel_app/core/widgets/sumeya_primary_button.dart';
+import 'package:sumeya_hotel_app/features/bookings/presentation/screens/booking_history_screen.dart';
 import 'package:sumeya_hotel_app/features/home/presentation/providers/home_provider.dart';
 import 'package:sumeya_hotel_app/features/profile/presentation/screens/profile_screen.dart';
 import 'package:sumeya_hotel_app/features/services/presentation/screens/services_screen.dart';
@@ -46,12 +44,10 @@ class HomeScreen extends ConsumerWidget {
               child: switch (state.selectedNavIndex) {
                 0 => _HomeFeedBody(state: state, notifier: notifier),
                 1 => const RoomsFeedView(),
+                2 => const BookingHistoryScreen(isEmbedded: true),
                 3 => const ServicesFeedView(),
                 4 => const ProfileScreen(isEmbedded: true),
-                _ => _ModuleTabPlaceholder(
-                    selectedIndex: state.selectedNavIndex,
-                    onReturnHome: () => notifier.setNavIndex(0),
-                  ),
+                _ => const SizedBox.shrink(),
               },
             ),
           ],
@@ -198,86 +194,6 @@ class _HomeFeedBody extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ModuleTabPlaceholder extends StatelessWidget {
-  final int selectedIndex;
-  final VoidCallback onReturnHome;
-
-  const _ModuleTabPlaceholder({
-    required this.selectedIndex,
-    required this.onReturnHome,
-  });
-
-  static const Map<int, ({String title, String module})> _tabMeta = {
-    1: (title: 'Rooms & Room Details', module: 'Module 3'),
-    2: (title: 'Booking & Reservations', module: 'Module 4'),
-    3: (title: 'Hotel Services', module: 'Module 7'),
-    4: (title: 'Customer Profile', module: 'Module 6'),
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final meta =
-        _tabMeta[selectedIndex] ?? (title: 'Upcoming Feature', module: 'Next');
-
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Container(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            decoration: BoxDecoration(
-              color: AppColors.white,
-              borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
-              border: Border.all(color: AppColors.borderWarm),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SumeyaLogo(size: 64),
-                const SizedBox(height: AppSpacing.md),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.goldPale,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
-                  ),
-                  child: Text(
-                    meta.module.toUpperCase(),
-                    style: AppTypography.labelSmall(color: AppColors.goldHover),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm + 4),
-                Text(
-                  meta.title,
-                  style: AppTypography.headlineMedium(),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  'This section will be implemented in ${meta.module} after Module 2 (Home Page) is approved.',
-                  style: AppTypography.bodyMedium(),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                SumeyaPrimaryButton(
-                  label: 'Back to Home',
-                  backgroundColor: AppColors.emerald,
-                  trailingIcon: Icons.home_outlined,
-                  onPressed: onReturnHome,
-                ),
-              ],
-            ),
           ),
         ),
       ),

@@ -60,6 +60,12 @@ class ServicesNotifier extends Notifier<ServicesState> {
     state = state.copyWith(query: query);
   }
 
+  void resolveRequest(String requestId) {
+    final repository = ref.read(servicesRepositoryProvider);
+    repository.resolveRequest(requestId);
+    state = state.copyWith(requests: repository.requests);
+  }
+
   ServiceRequest? submitRequest(ServiceRequestDraft draft) {
     final repository = ref.read(servicesRepositoryProvider);
     try {

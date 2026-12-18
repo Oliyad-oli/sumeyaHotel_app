@@ -115,6 +115,7 @@ class BookingsRepository {
     if (index == -1) {
       throw StateError('Booking not found.');
     }
+
     final booking = _bookings[index];
     if (booking.status == BookingStatus.cancelled) {
       throw StateError('Booking is already cancelled.');
@@ -125,6 +126,11 @@ class BookingsRepository {
     );
     _bookings[index] = updated;
     return updated;
+  }
+
+  void replaceBooking(Booking booking) {
+    final index = _bookings.indexWhere((item) => item.id == booking.id);
+    if (index != -1) _bookings[index] = booking;
   }
 
   Booking? lookup(String reference, String email) {

@@ -57,7 +57,11 @@ class _RoleAccessScreenState extends ConsumerState<RoleAccessScreen> {
                 : _RoleView(
                     role: role,
                     user: user,
-                    onContinue: () => context.go(AppRoutes.home),
+                    onContinue: () => context.go(
+                      role == AuthRole.admin
+                          ? AppRoutes.adminDashboard
+                          : AppRoutes.home,
+                    ),
                     onSignOut: () async {
                       await ref.read(authenticationProvider.notifier).logout();
                       if (context.mounted) context.go(AppRoutes.auth);
@@ -86,7 +90,7 @@ class _RoleView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final descriptions = {
-      AuthRole.admin: 'Admin account ready. Hotel governance, rooms, employees, and reports will be available in Module 10.',
+      AuthRole.admin: 'Admin account ready. Manage rooms, bookings, customers, employees, services, reports, and hotel settings.',
       AuthRole.cashier: 'Cashier account ready. Payments, invoices, and transaction records will be available in Module 11.',
       AuthRole.manager: 'Manager account ready. Performance, revenue, occupancy, and operational reports will be available in Module 12.',
       AuthRole.guest: 'Guest account ready.',

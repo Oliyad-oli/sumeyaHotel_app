@@ -124,16 +124,7 @@ void main() {
     expect(find.text('About Sumeya Hotel'), findsOneWidget);
     expect(find.text('Contact & Location'), findsOneWidget);
 
-    // Bottom Navigation switch to Rooms & Bookings placeholder & back
-    await tester.tap(
-      find.descendant(
-        of: find.byType(NavigationBar),
-        matching: find.text('Rooms'),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Rooms & Executive Suites'), findsOneWidget);
-
+    // Bottom Navigation: Bookings tab now opens embedded booking history.
     await tester.tap(
       find.descendant(
         of: find.byType(NavigationBar),
@@ -141,9 +132,21 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Booking & Reservations'), findsOneWidget);
+    expect(find.text('No reservations yet'), findsOneWidget);
+    expect(find.text('Make a Reservation'), findsOneWidget);
 
-    await tester.tap(find.text('Back to Home'));
+    await tester.tap(find.text('Make a Reservation'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dates & Occupancy'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Home'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Check Room Availability'), findsOneWidget);
 

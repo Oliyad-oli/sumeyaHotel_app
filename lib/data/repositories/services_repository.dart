@@ -20,6 +20,7 @@ class ServicesRepository {
     if (service == null) {
       throw StateError('Service not found.');
     }
+
     if (!service.available) {
       throw StateError('This service is currently unavailable.');
     }
@@ -38,6 +39,14 @@ class ServicesRepository {
     );
     _requests.insert(0, request);
     return request;
+  }
+
+  void resolveRequest(String requestId) {
+    final index = _requests.indexWhere((request) => request.id == requestId);
+    if (index == -1) return;
+    _requests[index] = _requests[index].copyWith(
+      status: ServiceRequestStatus.completed,
+    );
   }
 
   String _randomCode() {
