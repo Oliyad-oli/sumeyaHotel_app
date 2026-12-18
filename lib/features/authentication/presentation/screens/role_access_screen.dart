@@ -62,6 +62,8 @@ class _RoleAccessScreenState extends ConsumerState<RoleAccessScreen> {
                           ? AppRoutes.adminDashboard
                           : role == AuthRole.cashier
                           ? AppRoutes.cashierDashboard
+                          : role == AuthRole.manager
+                          ? AppRoutes.managerDashboard
                           : AppRoutes.home,
                     ),
                     onSignOut: () async {
@@ -97,7 +99,8 @@ class _RoleView extends StatelessWidget {
       AuthRole.cashier:
           'Cashier account ready. Manage payments, review booking balances, confirm transactions, and view receipts.',
       AuthRole.manager:
-          'Manager account ready. Performance, revenue, occupancy, and operational reports will be available in Module 12.',
+          'Manager account ready. Review hotel performance, revenue, occupancy, staff, and operational activity.',
+
       AuthRole.guest: 'Guest account ready.',
     };
     return SingleChildScrollView(
