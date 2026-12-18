@@ -60,6 +60,8 @@ class _RoleAccessScreenState extends ConsumerState<RoleAccessScreen> {
                     onContinue: () => context.go(
                       role == AuthRole.admin
                           ? AppRoutes.adminDashboard
+                          : role == AuthRole.cashier
+                          ? AppRoutes.cashierDashboard
                           : AppRoutes.home,
                     ),
                     onSignOut: () async {
@@ -90,9 +92,12 @@ class _RoleView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final descriptions = {
-      AuthRole.admin: 'Admin account ready. Manage rooms, bookings, customers, employees, services, reports, and hotel settings.',
-      AuthRole.cashier: 'Cashier account ready. Payments, invoices, and transaction records will be available in Module 11.',
-      AuthRole.manager: 'Manager account ready. Performance, revenue, occupancy, and operational reports will be available in Module 12.',
+      AuthRole.admin:
+          'Admin account ready. Manage rooms, bookings, customers, employees, services, reports, and hotel settings.',
+      AuthRole.cashier:
+          'Cashier account ready. Manage payments, review booking balances, confirm transactions, and view receipts.',
+      AuthRole.manager:
+          'Manager account ready. Performance, revenue, occupancy, and operational reports will be available in Module 12.',
       AuthRole.guest: 'Guest account ready.',
     };
     return SingleChildScrollView(

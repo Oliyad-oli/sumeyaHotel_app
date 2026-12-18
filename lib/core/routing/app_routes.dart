@@ -19,6 +19,7 @@ class AppRoutes {
   static const String restaurant = '/restaurant';
   static const String notifications = '/notifications';
   static const String adminDashboard = '/admin';
+  static const String cashierDashboard = '/cashier';
   static const String resetPassword = '/auth/reset-password';
   static const String roleAccess = '/role-access/:role';
 

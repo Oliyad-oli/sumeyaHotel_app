@@ -17,6 +17,7 @@ import 'package:sumeya_hotel_app/features/bookings/presentation/screens/booking_
 import 'package:sumeya_hotel_app/features/bookings/presentation/screens/booking_history_screen.dart';
 import 'package:sumeya_hotel_app/features/bookings/presentation/screens/booking_detail_screen.dart';
 import 'package:sumeya_hotel_app/features/admin/presentation/screens/admin_dashboard_screen.dart';
+import 'package:sumeya_hotel_app/features/cashier/presentation/screens/cashier_dashboard_screen.dart';
 
 CustomTransitionPage<void> _buildFadeSlidePage({
   required GoRouterState state,
@@ -177,6 +178,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => _buildFadeSlidePage(
           state: state,
           child: const AdminDashboardScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.cashierDashboard,
+        pageBuilder: (context, state) => _buildFadeSlidePage(
+          state: state,
+          child: const CashierDashboardScreen(),
         ),
       ),
     ],
