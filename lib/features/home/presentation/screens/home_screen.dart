@@ -184,14 +184,7 @@ class _HomeFeedBody extends StatelessWidget {
               const SizedBox(height: AppSpacing.xl),
               HomeAboutContactSection(
                 hotelInfo: state.hotelInfo,
-                onContactActionTap: () =>
-                    HomePreviewSheets.showUpcomingModuleNotice(
-                  context,
-                  title: 'Contact & Directions',
-                  message:
-                      'Interactive hotel location details, inquiry form, and policies arrive in Module 13.',
-                  icon: Icons.location_on_outlined,
-                ),
+                onContactActionTap: () => context.push(AppRoutes.contact),
               ),
             ],
           ),
