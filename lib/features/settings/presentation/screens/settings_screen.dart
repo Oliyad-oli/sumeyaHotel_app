@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sumeya_hotel_app/core/config/supabase_config.dart';
 import 'package:sumeya_hotel_app/core/constants/app_colors.dart';
 import 'package:sumeya_hotel_app/core/constants/app_spacing.dart';
 import 'package:sumeya_hotel_app/core/routing/app_routes.dart';
@@ -10,6 +11,7 @@ import 'package:sumeya_hotel_app/data/models/auth_user.dart';
 import 'package:sumeya_hotel_app/features/authentication/presentation/providers/authentication_provider.dart';
 import 'package:sumeya_hotel_app/features/profile/presentation/providers/profile_provider.dart';
 import 'package:sumeya_hotel_app/features/settings/presentation/providers/settings_provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Module 14: Settings and General Features (frontend-only, local state).
 class SettingsScreen extends ConsumerWidget {
@@ -154,7 +156,7 @@ class SettingsScreen extends ConsumerWidget {
                     _ActionTile(
                       icon: Icons.info_outline_rounded,
                       title: 'About This App',
-                      subtitle: 'Sumeya Hotel mobile frontend (demo build)',
+                      subtitle: 'Sumeya Hotel mobile application',
                       onTap: () => _showAbout(context),
                     ),
                   ]),
@@ -188,7 +190,7 @@ class SettingsScreen extends ConsumerWidget {
                   _infoLine('Phone', user.phone),
                   _infoLine('Role', user.role.label),
                   const SizedBox(height: AppSpacing.sm),
-                  Text('Account changes are managed from Profile (frontend demo).', style: AppTypography.bodyMedium(color: AppColors.textMuted)),
+                  Text('Profile and account details are managed from your profile.', style: AppTypography.bodyMedium(color: AppColors.textMuted)),
                 ],
               ),
         actions: [
@@ -266,10 +268,10 @@ class SettingsScreen extends ConsumerWidget {
 
   static void _showChangePassword(BuildContext context) {
     final formKey = GlobalKey<FormState>();
-    final currentController = TextEditingController();
     final newController = TextEditingController();
     final confirmController = TextEditingController();
     var obscure = true;
+    var loading = false;
 
     showModalBottomSheet<void>(
       context: context,
@@ -279,12 +281,12 @@ class SettingsScreen extends ConsumerWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(AppSpacing.radiusXl)),
       ),
       builder: (sheetContext) => StatefulBuilder(
-        builder: (context, setSheetState) => Padding(
+        builder: (innerContext, setSheetState) => Padding(
           padding: EdgeInsets.only(
             left: AppSpacing.lg,
             right: AppSpacing.lg,
             top: AppSpacing.lg,
-            bottom: MediaQuery.viewInsetsOf(context).bottom + AppSpacing.lg,
+            bottom: MediaQuery.viewInsetsOf(innerContext).bottom + AppSpacing.lg,
           ),
           child: Form(
             key: formKey,
@@ -295,15 +297,8 @@ class SettingsScreen extends ConsumerWidget {
                 children: [
                   Text('Change Password', style: AppTypography.headlineMedium()),
                   const SizedBox(height: 4),
-                  Text('Frontend demo only. No real password is changed.', style: AppTypography.bodyMedium()),
+                  Text('Enter a new password for your account.', style: AppTypography.bodyMedium()),
                   const SizedBox(height: AppSpacing.md),
-                  TextFormField(
-                    controller: currentController,
-                    obscureText: obscure,
-                    decoration: const InputDecoration(labelText: 'Current password', prefixIcon: Icon(Icons.lock_outline_rounded)),
-                    validator: (v) => v == null || v.isEmpty ? 'Required' : null,
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
                   TextFormField(
                     controller: newController,
                     obscureText: obscure,
@@ -318,6 +313,9 @@ class SettingsScreen extends ConsumerWidget {
                     validator: (v) {
                       if (v == null || v.isEmpty) return 'Required';
                       if (v.length < 8) return 'Use at least 8 characters';
+                      if (!v.contains(RegExp(r'[A-Z]')) || !v.contains(RegExp(r'[0-9]'))) {
+                        return 'Use an uppercase letter and a number';
+                      }
                       return null;
                     },
                   ),
@@ -334,16 +332,39 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: AppSpacing.md),
                   SumeyaPrimaryButton(
-                    label: 'Update Password',
+                    label: loading ? 'Updating...' : 'Update Password',
                     backgroundColor: AppColors.emerald,
-                    onPressed: () {
-                      if (formKey.currentState?.validate() ?? false) {
-                        Navigator.pop(sheetContext);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Password updated locally (demo).'), backgroundColor: AppColors.emerald),
-                        );
-                      }
-                    },
+                    onPressed: loading
+                        ? null
+                        : () async {
+                            if (!(formKey.currentState?.validate() ?? false)) return;
+                            setSheetState(() => loading = true);
+                            try {
+                              if (!SupabaseConfig.isConfigured) {
+                                throw const AuthException('Supabase is not configured for this build.');
+                              }
+                              final client = Supabase.instance.client;
+                              final user = client.auth.currentUser;
+                              if (user == null) {
+                                throw const AuthException('Please sign in again to change your password.');
+                              }
+                              await client.auth.updateUser(UserAttributes(password: newController.text));
+                              if (!sheetContext.mounted) return;
+                              Navigator.pop(sheetContext);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Password updated successfully.'), backgroundColor: AppColors.emerald),
+                              );
+                            } catch (e) {
+                              setSheetState(() => loading = false);
+                              if (!sheetContext.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(e is AuthException ? e.message : 'Unable to update password right now.'),
+                                  backgroundColor: AppColors.error,
+                                ),
+                              );
+                            }
+                          },
                   ),
                 ],
               ),

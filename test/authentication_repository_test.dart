@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sumeya_hotel_app/core/config/supabase_config.dart';
 import 'package:sumeya_hotel_app/data/models/auth_user.dart';
 import 'package:sumeya_hotel_app/data/repositories/authentication_repository.dart';
-import 'package:sumeya_hotel_app/data/services/auth_session_storage.dart';
 import 'package:sumeya_hotel_app/features/authentication/presentation/providers/authentication_provider.dart';
 
 void main() {
@@ -17,85 +17,125 @@ void main() {
     expect(state.user, isNull);
   });
 
-  test('demo login writes a restorable authenticated session', () async {
-    final storage = _FakeAuthSessionStorage();
-    final repository = AuthenticationRepository(storage: storage);
-
-    final login = await repository.login('guest@sumeyahotel.et', 'Sumeya@2026');
-
-    expect(login.user?.role, AuthRole.guest);
-    expect(storage.session?.userId, 'guest-1');
-    expect(await repository.restoreSession(), isNotNull);
+  test('supabase config is empty by default in tests', () {
+    expect(SupabaseConfig.isConfigured, isFalse);
+    expect(SupabaseConfig.missingMessage, contains('--dart-define=SUPABASE_URL'));
   });
 
-  test(
-    'register creates a guest account and logout clears the session',
-    () async {
-      final storage = _FakeAuthSessionStorage();
-      final repository = AuthenticationRepository(storage: storage);
+  test('login stores authenticated user on success', () async {
+    final container = ProviderContainer(overrides: [
+      authenticationRepositoryProvider.overrideWithValue(_FakeAuthRepository(
+        loginResult: const AuthResult(
+          user: AuthUser(
+            id: 'guest-1',
+            name: 'Test Guest',
+            email: 'guest@example.com',
+            phone: '+251900000000',
+            nationality: 'Ethiopia',
+            role: AuthRole.guest,
+          ),
+        ),
+      )),
+    ]);
+    addTearDown(container.dispose);
 
-      final registered = await repository.register(
-        name: 'Test Guest',
-        email: 'test@example.com',
-        phone: '+251 91 000 0000',
-        nationality: 'Ethiopia',
-        password: 'TestPass123',
-      );
+    final result = await container.read(authenticationProvider.notifier).login('guest@example.com', 'Password123');
 
-      expect(registered.user?.role, AuthRole.guest);
-      expect(registered.user?.email, 'test@example.com');
-      expect(storage.session, isNotNull);
-
-      await repository.logout();
-      expect(storage.session, isNull);
-    },
-  );
-
-  test('reset password updates the mock credential', () async {
-    final storage = _FakeAuthSessionStorage();
-    final repository = AuthenticationRepository(storage: storage);
-
-    final reset = await repository.resetPassword(
-      email: 'guest@sumeyahotel.et',
-      newPassword: 'NewPass123',
-    );
-    final login = await repository.login('guest@sumeyahotel.et', 'NewPass123');
-
-    expect(reset.user, isNotNull);
-    expect(login.user?.email, 'guest@sumeyahotel.et');
+    expect(result.user?.role, AuthRole.guest);
+    expect(container.read(authenticationProvider).user?.email, 'guest@example.com');
   });
 
-  test('profile update modifies the authenticated guest data', () async {
-    final storage = _FakeAuthSessionStorage();
-    final repository = AuthenticationRepository(storage: storage);
+  test('register returns confirmation message when email verification is required', () async {
+    final container = ProviderContainer(overrides: [
+      authenticationRepositoryProvider.overrideWithValue(_FakeAuthRepository(
+        registerResult: const AuthResult(
+          requiresEmailConfirmation: true,
+          message: 'Check your email to confirm your account.',
+        ),
+      )),
+    ]);
+    addTearDown(container.dispose);
 
-    final login = await repository.login('guest@sumeyahotel.et', 'Sumeya@2026');
-    final updated = await repository.updateProfile(
-      userId: login.user!.id,
-      name: 'Updated Guest',
-      phone: '+251 91 999 8888',
-      nationality: 'Kenya',
+    final result = await container.read(authenticationProvider.notifier).register(
+      name: 'Test Guest',
+      email: 'test@example.com',
+      phone: '+251910000000',
+      nationality: 'Ethiopia',
+      password: 'TestPass123',
     );
 
-    expect(updated.user?.name, 'Updated Guest');
-    expect(updated.user?.phone, '+251 91 999 8888');
-    expect(updated.user?.nationality, 'Kenya');
+    expect(result.requiresEmailConfirmation, isTrue);
+    expect(container.read(authenticationProvider).user, isNull);
+    expect(container.read(authenticationProvider).message, contains('confirm'));
+  });
+
+  test('reset password returns message and no user session', () async {
+    final container = ProviderContainer(overrides: [
+      authenticationRepositoryProvider.overrideWithValue(_FakeAuthRepository(
+        resetResult: const AuthResult(message: 'Password reset instructions were sent.'),
+      )),
+    ]);
+    addTearDown(container.dispose);
+
+    final result = await container.read(authenticationProvider.notifier).resetPassword(email: 'guest@example.com');
+
+    expect(result.error, isNull);
+    expect(result.message, contains('reset'));
+    expect(container.read(authenticationProvider).user, isNull);
+  });
+
+  test('logout clears authenticated state', () async {
+    final repo = _FakeAuthRepository(
+      loginResult: const AuthResult(
+        user: AuthUser(
+          id: 'guest-1',
+          name: 'Test Guest',
+          email: 'guest@example.com',
+          phone: '',
+          nationality: '',
+          role: AuthRole.guest,
+        ),
+      ),
+    );
+    final container = ProviderContainer(overrides: [
+      authenticationRepositoryProvider.overrideWithValue(repo),
+    ]);
+    addTearDown(container.dispose);
+
+    await container.read(authenticationProvider.notifier).login('guest@example.com', 'Password123');
+    expect(container.read(authenticationProvider).user, isNotNull);
+
+    await container.read(authenticationProvider.notifier).logout();
+    expect(container.read(authenticationProvider).user, isNull);
+    expect(repo.loggedOut, isTrue);
   });
 }
 
-class _FakeAuthSessionStorage implements AuthSessionStorage {
-  AuthSession? session;
+class _FakeAuthRepository extends AuthenticationRepository {
+  _FakeAuthRepository({this.loginResult, this.registerResult, this.resetResult});
+
+  final AuthResult? loginResult;
+  final AuthResult? registerResult;
+  final AuthResult? resetResult;
+  bool loggedOut = false;
 
   @override
-  Future<void> clearAuthSession() async {
-    session = null;
-  }
+  Future<AuthResult> login(String email, String password) async => loginResult ?? const AuthResult(error: 'not configured');
 
   @override
-  Future<AuthSession?> readAuthSession() async => session;
+  Future<AuthResult> register({required String name, required String email, required String phone, required String nationality, required String password}) async => registerResult ?? const AuthResult(error: 'not configured');
 
   @override
-  Future<void> writeAuthSession(AuthSession session) async {
-    this.session = session;
+  Future<AuthResult> resetPassword({required String email}) async => resetResult ?? const AuthResult(error: 'not configured');
+
+  @override
+  Future<AuthResult> updateProfile({required String userId, required String name, required String phone, required String nationality}) async => const AuthResult(error: 'not configured');
+
+  @override
+  Future<AuthUser?> restoreSession() async => null;
+
+  @override
+  Future<void> logout() async {
+    loggedOut = true;
   }
 }

@@ -6,14 +6,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sumeya_hotel_app/app.dart';
 import 'package:sumeya_hotel_app/core/theme/app_typography.dart';
+import 'package:sumeya_hotel_app/data/services/supabase_service.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Avoid per-widget network font fetch storms in debug sessions; cached or
-  // bundled fonts are used instead so the UI thread stays responsive.
-  GoogleFonts.config.allowRuntimeFetching = kReleaseMode;
-  AppTypography.warmUp();
+  // Allow runtime font fetching so GoogleFonts can load Plus Jakarta Sans
+  // cleanly in debug/dev builds when fonts are not bundled locally.
+  GoogleFonts.config.allowRuntimeFetching = true;
+  try {
+    AppTypography.warmUp();
+  } catch (_) {
+    // Fall back to default typography if font loading fails.
+  }
 
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
@@ -27,6 +32,13 @@ void main() {
       statusBarBrightness: Brightness.dark,
     ),
   );
+
+  try {
+    await SupabaseService.initialize();
+  } catch (e, st) {
+    debugPrint('Supabase initialization failed: $e');
+    debugPrint('$st');
+  }
 
   runApp(
     DevicePreview(

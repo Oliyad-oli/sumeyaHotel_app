@@ -39,7 +39,7 @@ void main() {
       expect(container.read(settingsProvider).themeMode, ThemeMode.dark);
     });
 
-    testWidgets('change password dialog validates locally', (tester) async {
+    testWidgets('change password dialog validates and requires authenticated session', (tester) async {
       await tester.binding.setSurfaceSize(const Size(900, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -58,13 +58,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Required'), findsWidgets);
 
-      await tester.enterText(find.widgetWithText(TextFormField, 'Current password'), 'oldpass123');
       await tester.enterText(find.widgetWithText(TextFormField, 'New password'), 'newpass123');
-      await tester.enterText(find.widgetWithText(TextFormField, 'Confirm new password'), 'newpass123');
+      await tester.enterText(find.widgetWithText(TextFormField, 'Confirm new password'), 'mismatch123');
+      await tester.tap(find.text('Update Password'));
+      await tester.pumpAndSettle();
+      expect(find.text('Passwords do not match'), findsOneWidget);
+
+      await tester.enterText(find.widgetWithText(TextFormField, 'New password'), 'Newpass123');
+      await tester.enterText(find.widgetWithText(TextFormField, 'Confirm new password'), 'Newpass123');
       await tester.tap(find.text('Update Password'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Password updated locally (demo).'), findsOneWidget);
+      expect(find.text('Supabase is not configured for this build.'), findsOneWidget);
     });
   });
 }

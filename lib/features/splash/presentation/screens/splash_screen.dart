@@ -9,6 +9,8 @@ import 'package:sumeya_hotel_app/core/constants/app_strings.dart';
 import 'package:sumeya_hotel_app/core/routing/app_routes.dart';
 import 'package:sumeya_hotel_app/core/theme/app_typography.dart';
 import 'package:sumeya_hotel_app/core/widgets/sumeya_logo.dart';
+import 'package:sumeya_hotel_app/data/models/auth_user.dart';
+import 'package:sumeya_hotel_app/features/authentication/presentation/providers/authentication_provider.dart';
 import 'package:sumeya_hotel_app/features/splash/presentation/providers/splash_provider.dart';
 
 /// Branded launch screen featuring the Sumeya Hotel emblem, typography,
@@ -70,9 +72,19 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     _entranceController.forward();
     _progressController.forward();
 
-    _navigationTimer = Timer(splashDuration, () {
-      if (mounted) {
+    _navigationTimer = Timer(splashDuration, () async {
+      if (!mounted) return;
+      await ref.read(authenticationProvider.notifier).initialize();
+      if (!mounted) return;
+      final user = ref.read(authenticationProvider).user;
+      if (user == null) {
         context.go(AppRoutes.onboarding);
+        return;
+      }
+      if (user.role == AuthRole.guest) {
+        context.go(AppRoutes.home);
+      } else {
+        context.go(AppRoutes.roleAccessPath(user.role.name));
       }
     });
   }

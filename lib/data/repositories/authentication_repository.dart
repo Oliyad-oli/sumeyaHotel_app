@@ -1,75 +1,48 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide AuthUser;
+import 'package:sumeya_hotel_app/core/config/supabase_config.dart';
 import 'package:sumeya_hotel_app/data/models/auth_user.dart';
-import 'package:sumeya_hotel_app/data/services/auth_session_storage.dart';
-import 'package:sumeya_hotel_app/data/services/secure_storage_service.dart';
+import 'package:sumeya_hotel_app/data/services/supabase_service.dart';
 
 class AuthResult {
   final AuthUser? user;
   final String? error;
+  final String? message;
+  final bool requiresEmailConfirmation;
 
-  const AuthResult({this.user, this.error});
+  const AuthResult({
+    this.user,
+    this.error,
+    this.message,
+    this.requiresEmailConfirmation = false,
+  });
 }
 
 class AuthenticationRepository {
-  final AuthSessionStorage _storage;
-  final List<AuthUser> _users;
-  final Map<String, String> _passwords;
+  SupabaseClient get _client => SupabaseService.client;
 
-  AuthenticationRepository({required this._storage, List<AuthUser>? users})
-    : _users =
-          users ??
-          [
-            const AuthUser(
-              id: 'guest-1',
-              name: 'Abebe Bikila',
-              email: 'guest@sumeyahotel.et',
-              phone: '+251 91 234 5678',
-              nationality: 'Ethiopia',
-              role: AuthRole.guest,
-            ),
-            const AuthUser(
-              id: 'cashier-1',
-              name: 'Sara Mohammed',
-              email: 'cashier@sumeyahotel.et',
-              phone: '+251 92 111 2233',
-              nationality: 'Ethiopia',
-              role: AuthRole.cashier,
-            ),
-            const AuthUser(
-              id: 'manager-1',
-              name: 'Yonas Alemayehu',
-              email: 'manager@sumeyahotel.et',
-              phone: '+251 93 444 5566',
-              nationality: 'Ethiopia',
-              role: AuthRole.manager,
-            ),
-            const AuthUser(
-              id: 'admin-1',
-              name: 'Selamawit Tadesse',
-              email: 'admin@sumeyahotel.et',
-              phone: '+251 94 777 8899',
-              nationality: 'Ethiopia',
-              role: AuthRole.admin,
-            ),
-          ],
-      _passwords = {
-        'guest@sumeyahotel.et': 'Sumeya@2026',
-        'cashier@sumeyahotel.et': 'Sumeya@2026',
-        'manager@sumeyahotel.et': 'Sumeya@2026',
-        'admin@sumeyahotel.et': 'Sumeya@2026',
-      };
+  bool get isConfigured => SupabaseConfig.isConfigured && SupabaseService.isInitialized;
 
   Future<AuthResult> login(String email, String password) async {
-    final normalizedEmail = email.trim().toLowerCase();
-    final user = _findByEmail(normalizedEmail);
-    if (user == null) {
-      return const AuthResult(error: 'No account was found for this email.');
+    if (!isConfigured) return AuthResult(error: SupabaseConfig.missingMessage);
+    try {
+      final response = await _client.auth.signInWithPassword(
+        email: email.trim(),
+        password: password,
+      );
+      final user = response.user;
+      if (user == null) {
+        return const AuthResult(error: 'Sign-in failed. Please try again.');
+      }
+      final profile = await _fetchProfile(user.id, fallbackEmail: user.email ?? email.trim());
+      return AuthResult(user: profile);
+    } on AuthException catch (e) {
+      return AuthResult(error: _friendlyAuthError(e));
+    } catch (e) {
+      debugPrint('Login error: $e');
+      return const AuthResult(error: 'Unable to sign in right now. Please try again.');
     }
-    if (_passwords[normalizedEmail] != password) {
-      return const AuthResult(error: 'The email or password is incorrect.');
-    }
-    await _writeSession(user);
-    return AuthResult(user: user);
   }
 
   Future<AuthResult> register({
@@ -79,37 +52,59 @@ class AuthenticationRepository {
     required String nationality,
     required String password,
   }) async {
-    final normalizedEmail = email.trim().toLowerCase();
-    if (_findByEmail(normalizedEmail) != null) {
-      return const AuthResult(
-        error: 'An account already exists for this email.',
+    if (!isConfigured) return AuthResult(error: SupabaseConfig.missingMessage);
+    try {
+      final response = await _client.auth.signUp(
+        email: email.trim(),
+        password: password,
+        data: {
+          'full_name': name.trim(),
+          'phone': phone.trim(),
+          'nationality': nationality.trim(),
+        },
       );
+      final user = response.user;
+      if (user == null) {
+        return const AuthResult(error: 'Registration failed. Please try again.');
+      }
+      // If email confirmation is enabled, there may be no active session yet.
+      if (response.session == null) {
+        return const AuthResult(
+          requiresEmailConfirmation: true,
+          message:
+              'Account created. Please check your email to confirm your account before signing in.',
+        );
+      }
+      await _ensureProfile(
+        userId: user.id,
+        name: name.trim(),
+        email: (user.email ?? email).trim().toLowerCase(),
+        phone: phone.trim(),
+        nationality: nationality.trim(),
+      );
+      final profile = await _fetchProfile(user.id, fallbackEmail: user.email ?? email.trim());
+      return AuthResult(user: profile);
+    } on AuthException catch (e) {
+      return AuthResult(error: _friendlyAuthError(e));
+    } catch (e) {
+      debugPrint('Register error: $e');
+      return const AuthResult(error: 'Unable to create account right now. Please try again.');
     }
-    final user = AuthUser(
-      id: 'guest-${DateTime.now().microsecondsSinceEpoch}',
-      name: name.trim(),
-      email: normalizedEmail,
-      phone: phone.trim(),
-      nationality: nationality.trim(),
-      role: AuthRole.guest,
-    );
-    _users.add(user);
-    _passwords[normalizedEmail] = password;
-    await _writeSession(user);
-    return AuthResult(user: user);
   }
 
-  Future<AuthResult> resetPassword({
-    required String email,
-    required String newPassword,
-  }) async {
-    final normalizedEmail = email.trim().toLowerCase();
-    final user = _findByEmail(normalizedEmail);
-    if (user == null) {
-      return const AuthResult(error: 'No account was found for this email.');
+  Future<AuthResult> resetPassword({required String email}) async {
+    if (!isConfigured) return AuthResult(error: SupabaseConfig.missingMessage);
+    try {
+      await _client.auth.resetPasswordForEmail(email.trim());
+      return const AuthResult(
+        message: 'Password reset instructions were sent to your email address.',
+      );
+    } on AuthException catch (e) {
+      return AuthResult(error: _friendlyAuthError(e));
+    } catch (e) {
+      debugPrint('Reset password error: $e');
+      return const AuthResult(error: 'Unable to send reset instructions right now.');
     }
-    _passwords[normalizedEmail] = newPassword;
-    return AuthResult(user: user);
   }
 
   Future<AuthResult> updateProfile({
@@ -118,50 +113,132 @@ class AuthenticationRepository {
     required String phone,
     required String nationality,
   }) async {
-    final index = _users.indexWhere((user) => user.id == userId);
-    if (index == -1) {
-      return const AuthResult(error: 'The account could not be found.');
+    if (!isConfigured) return AuthResult(error: SupabaseConfig.missingMessage);
+    try {
+      await _client.from('profiles').update({
+        'full_name': name.trim(),
+        'phone': phone.trim(),
+        'nationality': nationality.trim(),
+      }).eq('id', userId);
+      final profile = await _fetchProfile(userId);
+      return AuthResult(user: profile);
+    } on PostgrestException catch (e) {
+      debugPrint('Update profile error: ${e.message}');
+      return const AuthResult(error: 'Unable to update profile right now.');
+    } catch (e) {
+      debugPrint('Update profile error: $e');
+      return const AuthResult(error: 'Unable to update profile right now.');
     }
-    final updated = _users[index].copyWith(
-      name: name.trim(),
-      phone: phone.trim(),
-      nationality: nationality.trim(),
-    );
-    _users[index] = updated;
-    return AuthResult(user: updated);
   }
 
   Future<AuthUser?> restoreSession() async {
-    final session = await _storage.readAuthSession();
-    if (session == null) return null;
-    final user = _users.where((item) => item.id == session.userId).firstOrNull;
-    if (user == null || user.role != session.role) {
-      await _storage.clearAuthSession();
+    if (!isConfigured) return null;
+    try {
+      final session = _client.auth.currentSession;
+      final user = _client.auth.currentUser;
+      if (session == null || user == null) return null;
+      return await _fetchProfile(user.id, fallbackEmail: user.email);
+    } catch (e) {
+      debugPrint('Restore session error: $e');
       return null;
     }
-    return user;
   }
 
-  Future<void> logout() => _storage.clearAuthSession();
-
-  AuthUser? _findByEmail(String email) {
-    for (final user in _users) {
-      if (user.email.toLowerCase() == email) return user;
+  Future<void> logout() async {
+    if (!isConfigured) return;
+    try {
+      await _client.auth.signOut();
+    } catch (e) {
+      debugPrint('Logout error: $e');
+      rethrow;
     }
-    return null;
   }
 
-  Future<void> _writeSession(AuthUser user) {
-    return _storage.writeAuthSession(
-      AuthSession(
-        token: 'mock-token-${user.id}',
-        userId: user.id,
-        role: user.role,
-      ),
+  Future<AuthUser> _fetchProfile(String userId, {String? fallbackEmail}) async {
+    final data = await _client
+        .from('profiles')
+        .select('id, full_name, email, phone, nationality, role, account_status')
+        .eq('id', userId)
+        .maybeSingle();
+
+    if (data == null) {
+      // Fallback if trigger/profile is delayed/missing. Keep role as guest.
+      final user = _client.auth.currentUser;
+      return AuthUser(
+        id: userId,
+        name: (user?.userMetadata?['full_name'] as String?)?.trim().isNotEmpty == true
+            ? (user!.userMetadata!['full_name'] as String).trim()
+            : (fallbackEmail ?? user?.email ?? 'Sumeya Guest'),
+        email: fallbackEmail ?? user?.email ?? '',
+        phone: (user?.userMetadata?['phone'] as String?) ?? '',
+        nationality: (user?.userMetadata?['nationality'] as String?) ?? '',
+        role: AuthRole.guest,
+      );
+    }
+
+    final status = (data['account_status'] as String?) ?? 'active';
+    if (status != 'active') {
+      await _client.auth.signOut();
+      throw const AuthException('This account is not active. Please contact support.');
+    }
+
+    return AuthUser(
+      id: data['id'] as String,
+      name: (data['full_name'] as String?)?.trim().isNotEmpty == true
+          ? (data['full_name'] as String).trim()
+          : (fallbackEmail ?? (data['email'] as String? ?? 'Sumeya User')),
+      email: (data['email'] as String?) ?? fallbackEmail ?? '',
+      phone: (data['phone'] as String?) ?? '',
+      nationality: (data['nationality'] as String?) ?? '',
+      role: AuthRoleX.fromString((data['role'] as String?) ?? 'guest'),
     );
+  }
+
+  Future<void> _ensureProfile({
+    required String userId,
+    required String name,
+    required String email,
+    required String phone,
+    required String nationality,
+  }) async {
+    try {
+      await _client.from('profiles').upsert({
+        'id': userId,
+        'full_name': name,
+        'email': email,
+        'phone': phone,
+        'nationality': nationality,
+        'role': 'guest',
+      });
+    } catch (e) {
+      // Trigger may have already created the row; RLS may block privileged fields.
+      debugPrint('Profile ensure skipped: $e');
+    }
+  }
+
+  String _friendlyAuthError(AuthException e) {
+    final message = e.message.trim();
+    if (message.isEmpty) {
+      return 'Authentication failed. Please try again.';
+    }
+
+    // Prefer Supabase's safe, user-facing auth message (credentials, duplicate
+    // account, password policy, etc.) instead of a generic fallback.
+    final lower = message.toLowerCase();
+    if (lower.contains('invalid login credentials')) {
+      return 'Invalid login credentials.';
+    }
+    if (lower.contains('email not confirmed')) {
+      return 'Please confirm your email address before signing in.';
+    }
+    if (lower.contains('user already registered')) {
+      return 'User already registered.';
+    }
+
+    return message;
   }
 }
 
 final authenticationRepositoryProvider = Provider<AuthenticationRepository>(
-  (ref) => AuthenticationRepository(storage: ref.watch(secureStorageProvider)),
+  (ref) => AuthenticationRepository(),
 );
