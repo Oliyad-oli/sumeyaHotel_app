@@ -9,7 +9,7 @@ import 'package:sumeya_hotel_app/features/cashier/presentation/screens/cashier_d
 
 void main() {
   group('CashierNotifier', () {
-    test('updates payment status and records booking payment', () {
+    test('updates payment status and records booking payment', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
@@ -49,14 +49,15 @@ void main() {
         createdAt: now,
       );
 
-      final record = notifier.recordPaymentForBooking(
+      final result = await notifier.recordPaymentForBooking(
         booking: booking,
         method: PaymentMethod.cash,
         note: 'Paid at desk',
       );
 
-      expect(record, isNotNull);
-      expect(record!.status, PaymentStatus.paid);
+      expect(result.error, isNull);
+      expect(result.record, isNotNull);
+      expect(result.record!.status, PaymentStatus.paid);
       expect(
         container.read(cashierProvider).paymentForBooking('SH-TEST-0001')?.status,
         PaymentStatus.paid,

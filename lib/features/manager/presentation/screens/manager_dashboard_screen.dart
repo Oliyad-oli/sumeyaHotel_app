@@ -18,10 +18,15 @@ import 'package:sumeya_hotel_app/features/manager/presentation/providers/manager
 import 'package:sumeya_hotel_app/features/restaurant/presentation/providers/restaurant_provider.dart';
 import 'package:sumeya_hotel_app/features/services/presentation/providers/services_provider.dart';
 
-/// Module 12: Manager Dashboard (frontend-only, local mock/demo data).
-class ManagerDashboardScreen extends ConsumerWidget {
+/// Module 12: Manager Dashboard.
+class ManagerDashboardScreen extends ConsumerStatefulWidget {
   const ManagerDashboardScreen({super.key});
 
+  @override
+  ConsumerState<ManagerDashboardScreen> createState() => _ManagerDashboardScreenState();
+}
+
+class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen> {
   static const _tabs = <({String label, IconData icon})>[
     (label: 'Overview', icon: Icons.dashboard_outlined),
     (label: 'Reports', icon: Icons.bar_chart_rounded),
@@ -30,7 +35,19 @@ class ManagerDashboardScreen extends ConsumerWidget {
   ];
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(adminProvider.notifier).loadRemoteData();
+      ref.read(bookingsProvider.notifier).loadRemoteBookings();
+      ref.read(servicesProvider.notifier).loadRemoteData();
+      ref.read(restaurantProvider.notifier).loadRemoteData();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final selectedTab = ref.watch(managerProvider.select((s) => s.selectedTab));
     final notifier = ref.read(managerProvider.notifier);
 

@@ -86,7 +86,17 @@ class BookingDetailScreen extends ConsumerWidget {
       return;
     }
     if (confirmed == true) {
-      ref.read(bookingsProvider.notifier).cancel(booking.id, controller.text);
+      final result = await ref
+          .read(bookingsProvider.notifier)
+          .cancel(booking.id, controller.text);
+      if (context.mounted && result.error != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result.error!),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
     }
     controller.dispose();
   }

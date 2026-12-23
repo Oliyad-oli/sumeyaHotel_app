@@ -271,8 +271,5 @@ class _AdminEmployeesTabState extends ConsumerState<AdminEmployeesTab> {
         showAdminSnackBar(context, '${nameController.text.trim()} updated.');
       }
     }
-    nameController.dispose();
-    emailController.dispose();
-    departmentController.dispose();
   }
 }

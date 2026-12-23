@@ -38,6 +38,7 @@ class PaymentRecord {
   final String id;
   final String receiptNumber;
   final String bookingReference;
+  final String? bookingId;
   final String guestName;
   final String guestEmail;
   final String roomNumber;
@@ -52,6 +53,7 @@ class PaymentRecord {
     required this.id,
     required this.receiptNumber,
     required this.bookingReference,
+    this.bookingId,
     required this.guestName,
     required this.guestEmail,
     required this.roomNumber,
@@ -68,11 +70,13 @@ class PaymentRecord {
     DateTime? paidAt,
     String? note,
     PaymentMethod? method,
+    String? bookingId,
   }) {
     return PaymentRecord(
       id: id,
       receiptNumber: receiptNumber,
       bookingReference: bookingReference,
+      bookingId: bookingId ?? this.bookingId,
       guestName: guestName,
       guestEmail: guestEmail,
       roomNumber: roomNumber,

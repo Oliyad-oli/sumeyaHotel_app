@@ -319,9 +319,5 @@ class _AdminCustomersTabState extends ConsumerState<AdminCustomersTab> {
           );
       showAdminSnackBar(context, '${nameController.text.trim()} updated.');
     }
-    nameController.dispose();
-    emailController.dispose();
-    phoneController.dispose();
-    nationalityController.dispose();
   }
 }

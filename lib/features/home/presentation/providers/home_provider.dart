@@ -47,6 +47,11 @@ class HomeState {
   }
 
   HomeState copyWith({
+    HotelInfo? hotelInfo,
+    List<RoomCategory>? featuredRooms,
+    List<HotelService>? popularServices,
+    List<PromotionalOffer>? specialOffers,
+    List<MenuItem>? restaurantPreview,
     DateTime? checkInDate,
     DateTime? checkOutDate,
     int? guests,
@@ -55,11 +60,11 @@ class HomeState {
     String? appliedPromoCode,
   }) {
     return HomeState(
-      hotelInfo: hotelInfo,
-      featuredRooms: featuredRooms,
-      popularServices: popularServices,
-      specialOffers: specialOffers,
-      restaurantPreview: restaurantPreview,
+      hotelInfo: hotelInfo ?? this.hotelInfo,
+      featuredRooms: featuredRooms ?? this.featuredRooms,
+      popularServices: popularServices ?? this.popularServices,
+      specialOffers: specialOffers ?? this.specialOffers,
+      restaurantPreview: restaurantPreview ?? this.restaurantPreview,
       checkInDate: checkInDate ?? this.checkInDate,
       checkOutDate: checkOutDate ?? this.checkOutDate,
       guests: guests ?? this.guests,
@@ -71,11 +76,15 @@ class HomeState {
 }
 
 class HomeNotifier extends Notifier<HomeState> {
+  bool _remoteLoaded = false;
+
   @override
   HomeState build() {
     final repository = ref.watch(homeRepositoryProvider);
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
+
+    Future.microtask(loadRemoteData);
 
     return HomeState(
       hotelInfo: repository.getHotelInfo(),
@@ -89,6 +98,32 @@ class HomeNotifier extends Notifier<HomeState> {
       roomsCount: 1,
       selectedNavIndex: 0,
     );
+  }
+
+  Future<void> loadRemoteData({bool force = false}) async {
+    if (_remoteLoaded && !force) return;
+    _remoteLoaded = true;
+    final repository = ref.read(homeRepositoryProvider);
+    try {
+      final results = await Future.wait([
+        repository.fetchRemoteHotelInfo(),
+        repository.fetchRemoteFeaturedRooms(),
+        repository.fetchRemotePopularServices(),
+        repository.fetchRemoteRestaurantPreview(),
+      ]);
+      final info = results[0] as HotelInfo?;
+      final rooms = results[1] as List<RoomCategory>;
+      final services = results[2] as List<HotelService>;
+      final menu = results[3] as List<MenuItem>;
+      state = state.copyWith(
+        hotelInfo: info,
+        featuredRooms: rooms.isNotEmpty ? rooms : null,
+        popularServices: services.isNotEmpty ? services : null,
+        restaurantPreview: menu.isNotEmpty ? menu : null,
+      );
+    } catch (_) {
+      // Keep local fallback content if remote catalog is unreachable.
+    }
   }
 
   void setCheckIn(DateTime date) {

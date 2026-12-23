@@ -294,10 +294,5 @@ class _AdminServicesTabState extends ConsumerState<AdminServicesTab> {
         showAdminSnackBar(context, '${service.name} updated.');
       }
     }
-    nameController.dispose();
-    categoryController.dispose();
-    descriptionController.dispose();
-    scheduleController.dispose();
-    priceController.dispose();
   }
 }

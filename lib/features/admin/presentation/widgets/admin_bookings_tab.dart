@@ -179,30 +179,37 @@ class _AdminBookingsTabState extends ConsumerState<AdminBookingsTab> {
         confirmLabel: 'Cancel Booking',
       );
       if (!confirmed || !context.mounted) return;
-      _applyStatus(
+      final err = await _applyStatus(
         booking,
         BookingStatus.cancelled,
         cancellationReason: 'Cancelled by Admin.',
       );
-      showAdminSnackBar(context, '${booking.reference} cancelled.');
+      if (!context.mounted) return;
+      showAdminSnackBar(
+        context,
+        err ?? '${booking.reference} cancelled.',
+        isError: err != null,
+      );
       return;
     }
 
     final status =
         BookingStatus.values.where((s) => s.name == action).firstOrNull;
     if (status == null) return;
-    _applyStatus(booking, status);
+    final err = await _applyStatus(booking, status);
+    if (!context.mounted) return;
     showAdminSnackBar(
       context,
-      '${booking.reference} updated to ${_bookingStatusLabel(status)}.',
+      err ?? '${booking.reference} updated to ${_bookingStatusLabel(status)}.',
+      isError: err != null,
     );
   }
 
-  void _applyStatus(
+  Future<String?> _applyStatus(
     Booking booking,
     BookingStatus status, {
     String? cancellationReason,
-  }) {
+  }) async {
     final adminNotifier = ref.read(adminProvider.notifier);
     if (adminNotifier.isSampleBooking(booking.id)) {
       adminNotifier.updateSampleBookingStatus(
@@ -210,14 +217,14 @@ class _AdminBookingsTabState extends ConsumerState<AdminBookingsTab> {
         status,
         cancellationReason: cancellationReason,
       );
-    } else if (status == BookingStatus.cancelled) {
-      ref.read(bookingsProvider.notifier).cancel(
-            booking.id,
-            cancellationReason ?? 'Cancelled by Admin.',
-          );
-    } else {
-      ref.read(bookingsProvider.notifier).updateStatus(booking.id, status);
+      return null;
     }
+    return ref.read(bookingsProvider.notifier).updateStatusSecure(
+          booking.id,
+          status,
+          cancellationReason: cancellationReason,
+          note: 'Updated by admin dashboard',
+        );
   }
 
   void _openDetails(BuildContext context, Booking booking) {
@@ -300,18 +307,21 @@ class _AdminBookingsTabState extends ConsumerState<AdminBookingsTab> {
                     label: Text(_bookingStatusLabel(status)),
                     selected: booking.status == status,
                     selectedColor: AppColors.goldPale,
-                    onSelected: (_) {
-                      _applyStatus(
+                    onSelected: (_) async {
+                      final err = await _applyStatus(
                         booking,
                         status,
                         cancellationReason: status == BookingStatus.cancelled
                             ? 'Cancelled by Admin.'
                             : null,
                       );
+                      if (!sheetContext.mounted) return;
                       Navigator.pop(sheetContext);
+                      if (!context.mounted) return;
                       showAdminSnackBar(
                         context,
-                        '${booking.reference} updated to ${_bookingStatusLabel(status)}.',
+                        err ?? '${booking.reference} updated to ${_bookingStatusLabel(status)}.',
+                        isError: err != null,
                       );
                     },
                   ),

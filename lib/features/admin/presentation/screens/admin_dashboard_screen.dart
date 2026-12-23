@@ -15,11 +15,17 @@ import 'package:sumeya_hotel_app/features/admin/presentation/widgets/admin_rooms
 import 'package:sumeya_hotel_app/features/admin/presentation/widgets/admin_services_tab.dart';
 import 'package:sumeya_hotel_app/features/admin/presentation/widgets/admin_settings_tab.dart';
 import 'package:sumeya_hotel_app/features/authentication/presentation/providers/authentication_provider.dart';
+import 'package:sumeya_hotel_app/features/bookings/presentation/providers/bookings_provider.dart';
 
-/// Module 10: Complete Sumeya Hotel Admin Dashboard (frontend mock state).
-class AdminDashboardScreen extends ConsumerWidget {
+/// Module 10: Complete Sumeya Hotel Admin Dashboard.
+class AdminDashboardScreen extends ConsumerStatefulWidget {
   const AdminDashboardScreen({super.key});
 
+  @override
+  ConsumerState<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
+}
+
+class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   static const _tabs = <({String label, IconData icon})>[
     (label: 'Overview', icon: Icons.dashboard_outlined),
     (label: 'Rooms', icon: Icons.king_bed_outlined),
@@ -32,7 +38,17 @@ class AdminDashboardScreen extends ConsumerWidget {
   ];
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(adminProvider.notifier).loadRemoteData();
+      ref.read(bookingsProvider.notifier).loadRemoteBookings();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final selectedTab = ref.watch(adminProvider.select((s) => s.selectedTab));
     final notifier = ref.read(adminProvider.notifier);
 

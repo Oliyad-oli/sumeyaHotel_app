@@ -6,6 +6,8 @@ import 'package:sumeya_hotel_app/data/models/hotel_service.dart';
 import 'package:sumeya_hotel_app/data/models/room_category.dart';
 import 'package:sumeya_hotel_app/data/models/room_unit.dart';
 import 'package:sumeya_hotel_app/data/repositories/admin_repository.dart';
+import 'package:sumeya_hotel_app/data/services/supabase_error_mapper.dart';
+import 'package:sumeya_hotel_app/data/services/supabase_service.dart';
 
 /// Shared state for Module 10: Admin Dashboard.
 class AdminState {
@@ -17,6 +19,8 @@ class AdminState {
   final List<HotelService> services;
   final List<Booking> sampleBookings;
   final AdminSettings settings;
+  final bool isLoading;
+  final String? error;
 
   const AdminState({
     this.selectedTab = 0,
@@ -27,6 +31,8 @@ class AdminState {
     required this.services,
     required this.sampleBookings,
     required this.settings,
+    this.isLoading = false,
+    this.error,
   });
 
   int get availableRooms =>
@@ -59,6 +65,7 @@ class AdminState {
   /// Combines live customer bookings from the current session with local demo
   /// bookings so Admin Overview, Bookings, and Reports are immediately rich.
   List<Booking> mergedBookings(List<Booking> liveBookings) {
+    if (SupabaseService.isInitialized) return liveBookings;
     final liveIds = liveBookings.map((b) => b.id).toSet();
     return [
       ...liveBookings,
@@ -75,6 +82,9 @@ class AdminState {
     List<HotelService>? services,
     List<Booking>? sampleBookings,
     AdminSettings? settings,
+    bool? isLoading,
+    String? error,
+    bool clearError = false,
   }) {
     return AdminState(
       selectedTab: selectedTab ?? this.selectedTab,
@@ -85,6 +95,8 @@ class AdminState {
       services: services ?? this.services,
       sampleBookings: sampleBookings ?? this.sampleBookings,
       settings: settings ?? this.settings,
+      isLoading: isLoading ?? this.isLoading,
+      error: clearError ? null : (error ?? this.error),
     );
   }
 }
@@ -93,7 +105,12 @@ class AdminNotifier extends Notifier<AdminState> {
   @override
   AdminState build() {
     final repository = ref.read(adminRepositoryProvider);
-    final categories = List<RoomCategory>.from(RoomsMockData.categories);
+    final categories = repository.categories.isNotEmpty
+        ? repository.categories
+        : List<RoomCategory>.from(RoomsMockData.categories);
+    if (SupabaseService.isInitialized) {
+      Future.microtask(loadRemoteData);
+    }
     return AdminState(
       selectedTab: 0,
       rooms: repository.rooms,
@@ -104,6 +121,29 @@ class AdminNotifier extends Notifier<AdminState> {
       sampleBookings: _buildSampleBookings(categories),
       settings: repository.settings,
     );
+  }
+
+  Future<void> loadRemoteData() async {
+    if (!SupabaseService.isInitialized) return;
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final repo = ref.read(adminRepositoryProvider);
+      await repo.fetchRemoteAll();
+      state = state.copyWith(
+        isLoading: false,
+        rooms: repo.rooms,
+        categories: repo.categories.isNotEmpty ? repo.categories : state.categories,
+        customers: repo.customers,
+        employees: repo.employees,
+        services: repo.services,
+        settings: repo.settings,
+      );
+    } catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        error: SupabaseErrorMapper.toUserMessage(e, fallback: 'Unable to load admin data.'),
+      );
+    }
   }
 
   void setTab(int index) {
@@ -130,6 +170,20 @@ class AdminNotifier extends Notifier<AdminState> {
         hasBalcony: hasBalcony,
       );
       state = state.copyWith(rooms: repository.rooms);
+      if (SupabaseService.isInitialized) {
+        Future.microtask(() async {
+          try {
+            await SupabaseService.client.from('rooms').insert({
+              'room_number': roomNumber.trim(),
+              'floor': floor,
+              'category_id': categoryId,
+              'status': 'available',
+              'is_active': true,
+            });
+            await loadRemoteData();
+          } catch (_) {}
+        });
+      }
       return null;
     } on StateError catch (error) {
       return error.message;
@@ -152,18 +206,58 @@ class AdminNotifier extends Notifier<AdminState> {
       hasBalcony: hasBalcony,
     );
     state = state.copyWith(rooms: repository.rooms);
+    if (SupabaseService.isInitialized) {
+      Future.microtask(() async {
+        try {
+          await SupabaseService.client.from('rooms').update({
+            'room_number': roomNumber.trim(),
+            'floor': floor,
+            'category_id': categoryId,
+          }).eq('id', roomId);
+          await loadRemoteData();
+        } catch (e) {
+          state = state.copyWith(
+            error: SupabaseErrorMapper.toUserMessage(e, fallback: 'Admin data sync failed. Please refresh.'),
+          );
+        }
+      });
+    }
   }
 
   void updateRoomStatus(String roomId, RoomUnitStatus status) {
     final repository = ref.read(adminRepositoryProvider);
     repository.updateRoomStatus(roomId, status);
     state = state.copyWith(rooms: repository.rooms);
+    if (SupabaseService.isInitialized) {
+      Future.microtask(() async {
+        try {
+          await SupabaseService.client.from('rooms').update({
+            'status': _roomStatusToDb(status),
+          }).eq('id', roomId);
+        } catch (e) {
+          state = state.copyWith(
+            error: SupabaseErrorMapper.toUserMessage(e, fallback: 'Admin data sync failed. Please refresh.'),
+          );
+        }
+      });
+    }
   }
 
   void deleteRoom(String roomId) {
     final repository = ref.read(adminRepositoryProvider);
     repository.deleteRoom(roomId);
     state = state.copyWith(rooms: repository.rooms);
+    if (SupabaseService.isInitialized) {
+      Future.microtask(() async {
+        try {
+          await SupabaseService.client.from('rooms').delete().eq('id', roomId);
+        } catch (e) {
+          state = state.copyWith(
+            error: SupabaseErrorMapper.toUserMessage(e, fallback: 'Admin data sync failed. Please refresh.'),
+          );
+        }
+      });
+    }
   }
 
   void updateCategory({
@@ -195,6 +289,22 @@ class AdminNotifier extends Notifier<AdminState> {
       );
     }).toList();
     state = state.copyWith(categories: updated);
+    if (SupabaseService.isInitialized) {
+      Future.microtask(() async {
+        try {
+          await SupabaseService.client.from('room_categories').update({
+            'name': name.trim(),
+            'base_rate_etb': baseRateEtb,
+            'max_occupancy': maxGuests,
+          }).eq('id', categoryId);
+          await loadRemoteData();
+        } catch (e) {
+          state = state.copyWith(
+            error: SupabaseErrorMapper.toUserMessage(e, fallback: 'Admin data sync failed. Please refresh.'),
+          );
+        }
+      });
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -219,6 +329,34 @@ class AdminNotifier extends Notifier<AdminState> {
     state = state.copyWith(sampleBookings: updated);
   }
 
+  Future<String?> applyBookingStatusSecure(
+    String bookingId,
+    BookingStatus status, {
+    String? cancellationReason,
+  }) async {
+    if (!SupabaseService.isInitialized) return null;
+    try {
+      final client = SupabaseService.client;
+      if (status == BookingStatus.cancelled) {
+        await client.rpc('cancel_booking_secure', params: {
+          'p_booking_id': bookingId,
+          'p_cancellation_reason': (cancellationReason == null || cancellationReason.trim().isEmpty)
+              ? 'Cancelled by staff'
+              : cancellationReason.trim(),
+        });
+      } else {
+        await client.rpc('update_booking_status_secure', params: {
+          'p_booking_id': bookingId,
+          'p_new_status': _bookingStatusToDb(status),
+          'p_note': 'Updated by staff dashboard',
+        });
+      }
+      return null;
+    } catch (e) {
+      return SupabaseErrorMapper.toUserMessage(e, fallback: 'Unable to update booking status.');
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // Customer Management
   // ---------------------------------------------------------------------------
@@ -239,12 +377,46 @@ class AdminNotifier extends Notifier<AdminState> {
       nationality: nationality.trim(),
     );
     state = state.copyWith(customers: repository.customers);
+    if (SupabaseService.isInitialized) {
+      Future.microtask(() async {
+        try {
+          await SupabaseService.client.from('profiles').update({
+            'full_name': name.trim(),
+            'phone': phone.trim(),
+            'nationality': nationality.trim(),
+          }).eq('id', customerId);
+          await loadRemoteData();
+        } catch (e) {
+          state = state.copyWith(
+            error: SupabaseErrorMapper.toUserMessage(e, fallback: 'Admin data sync failed. Please refresh.'),
+          );
+        }
+      });
+    }
   }
 
   void toggleCustomer(String customerId) {
     final repository = ref.read(adminRepositoryProvider);
+    final before = state.customers.where((c) => c.id == customerId).firstOrNull;
     repository.toggleCustomer(customerId);
     state = state.copyWith(customers: repository.customers);
+    if (SupabaseService.isInitialized && before != null) {
+      final newStatus = before.status == AdminCustomerStatus.active ? 'suspended' : 'active';
+      Future.microtask(() async {
+        try {
+          await SupabaseService.client.rpc('set_account_status_secure', params: {
+            'p_target_user_id': customerId,
+            'p_new_status': newStatus,
+            'p_reason': 'Updated by admin dashboard',
+          });
+          await loadRemoteData();
+        } catch (e) {
+          state = state.copyWith(
+            error: SupabaseErrorMapper.toUserMessage(e, fallback: 'Admin data sync failed. Please refresh.'),
+          );
+        }
+      });
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -257,6 +429,10 @@ class AdminNotifier extends Notifier<AdminState> {
     required String department,
     required String role,
   }) {
+    if (SupabaseService.isInitialized) {
+      // Secure staff creation requires server-side invite/admin API (Edge Function).
+      return 'Create staff accounts via Supabase Dashboard/Auth invite, then assign role here.';
+    }
     try {
       final repository = ref.read(adminRepositoryProvider);
       repository.addEmployee(
@@ -288,15 +464,62 @@ class AdminNotifier extends Notifier<AdminState> {
       role: role.trim(),
     );
     state = state.copyWith(employees: repository.employees);
+    if (SupabaseService.isInitialized) {
+      Future.microtask(() async {
+        try {
+          final roleDb = _roleToDb(role);
+          await SupabaseService.client.rpc('assign_staff_role', params: {
+            'p_target_user_id': employeeId,
+            'p_new_role': roleDb,
+            'p_job_title': role.trim(),
+            'p_department': department.trim(),
+          });
+          await SupabaseService.client.from('profiles').update({
+            'full_name': name.trim(),
+          }).eq('id', employeeId);
+          await loadRemoteData();
+        } catch (e) {
+          state = state.copyWith(
+            error: SupabaseErrorMapper.toUserMessage(e, fallback: 'Admin data sync failed. Please refresh.'),
+          );
+        }
+      });
+    }
   }
 
   void toggleEmployee(String employeeId) {
     final repository = ref.read(adminRepositoryProvider);
+    final before = state.employees.where((e) => e.id == employeeId).firstOrNull;
     repository.toggleEmployee(employeeId);
     state = state.copyWith(employees: repository.employees);
+    if (SupabaseService.isInitialized && before != null) {
+      final newStatus = before.active ? 'suspended' : 'active';
+      Future.microtask(() async {
+        try {
+          await SupabaseService.client.rpc('set_account_status_secure', params: {
+            'p_target_user_id': employeeId,
+            'p_new_status': newStatus,
+            'p_reason': 'Updated by admin dashboard',
+          });
+          await loadRemoteData();
+        } catch (e) {
+          state = state.copyWith(
+            error: SupabaseErrorMapper.toUserMessage(e, fallback: 'Admin data sync failed. Please refresh.'),
+          );
+        }
+      });
+    }
   }
 
   void deleteEmployee(String employeeId) {
+    // Never delete auth users from client. Suspend instead in remote mode.
+    if (SupabaseService.isInitialized) {
+      final before = state.employees.where((e) => e.id == employeeId).firstOrNull;
+      if (before != null) {
+        toggleEmployee(employeeId);
+      }
+      return;
+    }
     final repository = ref.read(adminRepositoryProvider);
     repository.deleteEmployee(employeeId);
     state = state.copyWith(employees: repository.employees);
@@ -310,24 +533,87 @@ class AdminNotifier extends Notifier<AdminState> {
     final repository = ref.read(adminRepositoryProvider);
     repository.addService(service);
     state = state.copyWith(services: repository.services);
+    if (SupabaseService.isInitialized) {
+      Future.microtask(() async {
+        try {
+          await SupabaseService.client.from('services').insert({
+            'name': service.name,
+            'description': service.description,
+            'category': service.category,
+            'price_etb': service.priceEtb,
+            'image_path': service.imageAsset,
+            'is_active': service.available,
+          });
+          await loadRemoteData();
+        } catch (e) {
+          state = state.copyWith(
+            error: SupabaseErrorMapper.toUserMessage(e, fallback: 'Admin data sync failed. Please refresh.'),
+          );
+        }
+      });
+    }
   }
 
   void updateService(HotelService service) {
     final repository = ref.read(adminRepositoryProvider);
     repository.updateService(service);
     state = state.copyWith(services: repository.services);
+    if (SupabaseService.isInitialized) {
+      Future.microtask(() async {
+        try {
+          await SupabaseService.client.from('services').update({
+            'name': service.name,
+            'description': service.description,
+            'category': service.category,
+            'price_etb': service.priceEtb,
+            'image_path': service.imageAsset,
+            'is_active': service.available,
+          }).eq('id', service.id);
+          await loadRemoteData();
+        } catch (e) {
+          state = state.copyWith(
+            error: SupabaseErrorMapper.toUserMessage(e, fallback: 'Admin data sync failed. Please refresh.'),
+          );
+        }
+      });
+    }
   }
 
   void toggleService(String serviceId) {
     final repository = ref.read(adminRepositoryProvider);
+    final before = state.services.where((s) => s.id == serviceId).firstOrNull;
     repository.toggleService(serviceId);
     state = state.copyWith(services: repository.services);
+    if (SupabaseService.isInitialized && before != null) {
+      Future.microtask(() async {
+        try {
+          await SupabaseService.client.from('services').update({
+            'is_active': !before.available,
+          }).eq('id', serviceId);
+        } catch (e) {
+          state = state.copyWith(
+            error: SupabaseErrorMapper.toUserMessage(e, fallback: 'Admin data sync failed. Please refresh.'),
+          );
+        }
+      });
+    }
   }
 
   void deleteService(String serviceId) {
     final repository = ref.read(adminRepositoryProvider);
     repository.deleteService(serviceId);
     state = state.copyWith(services: repository.services);
+    if (SupabaseService.isInitialized) {
+      Future.microtask(() async {
+        try {
+          await SupabaseService.client.from('services').delete().eq('id', serviceId);
+        } catch (e) {
+          state = state.copyWith(
+            error: SupabaseErrorMapper.toUserMessage(e, fallback: 'Admin data sync failed. Please refresh.'),
+          );
+        }
+      });
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -338,7 +624,63 @@ class AdminNotifier extends Notifier<AdminState> {
     final repository = ref.read(adminRepositoryProvider);
     repository.updateSettings(settings);
     state = state.copyWith(settings: repository.settings);
+    if (SupabaseService.isInitialized) {
+      Future.microtask(() async {
+        try {
+          await SupabaseService.client.from('hotel_information').upsert({
+            'id': 'main',
+            'name': settings.hotelName,
+            'tagline': 'Comfort, Culture, and Genuine Hospitality in Harar',
+            'about': settings.address,
+            'address': settings.address,
+            'phone': settings.receptionPhone,
+            'email': settings.email,
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          });
+        } catch (e) {
+          state = state.copyWith(
+            error: SupabaseErrorMapper.toUserMessage(e, fallback: 'Admin data sync failed. Please refresh.'),
+          );
+        }
+      });
+    }
   }
+}
+
+String _bookingStatusToDb(BookingStatus status) {
+  switch (status) {
+    case BookingStatus.confirmed:
+      return 'confirmed';
+    case BookingStatus.checkedIn:
+      return 'checked_in';
+    case BookingStatus.checkedOut:
+      return 'checked_out';
+    case BookingStatus.cancelled:
+      return 'cancelled';
+  }
+}
+
+String _roomStatusToDb(RoomUnitStatus status) {
+  switch (status) {
+    case RoomUnitStatus.available:
+      return 'available';
+    case RoomUnitStatus.occupied:
+      return 'occupied';
+    case RoomUnitStatus.reserved:
+      return 'available'; // DB enum has no reserved; map to available.
+    case RoomUnitStatus.cleaning:
+      return 'cleaning';
+    case RoomUnitStatus.maintenance:
+      return 'maintenance';
+  }
+}
+
+String _roleToDb(String role) {
+  final lower = role.trim().toLowerCase();
+  if (lower.contains('admin')) return 'admin';
+  if (lower.contains('manager')) return 'manager';
+  if (lower.contains('cashier')) return 'cashier';
+  return 'guest';
 }
 
 List<Booking> _buildSampleBookings(List<RoomCategory> categories) {

@@ -7,6 +7,8 @@ import 'package:sumeya_hotel_app/core/constants/app_spacing.dart';
 import 'package:sumeya_hotel_app/core/theme/app_typography.dart';
 import 'package:sumeya_hotel_app/core/widgets/sumeya_primary_button.dart';
 import 'package:sumeya_hotel_app/data/models/hotel_info.dart';
+import 'package:sumeya_hotel_app/data/repositories/contact_repository.dart';
+import 'package:sumeya_hotel_app/data/services/supabase_service.dart';
 import 'package:sumeya_hotel_app/features/home/presentation/providers/home_provider.dart';
 import 'package:sumeya_hotel_app/shared/widgets/hotel_asset_image.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -40,28 +42,47 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
     'General Inquiry',
   ];
 
-  static const _faqs = <({String q, String a})>[
+  static const List<({String q, String a})> _faqs = [
     (
-      q: 'What time is check-in and check-out?',
-      a: 'Check-in starts at 2:00 PM and check-out is at 11:00 AM. Early check-in or late check-out may be available depending on occupancy.',
-    ),
-    (
-      q: 'Is breakfast included?',
-      a: 'Yes. A complimentary Ethiopian and continental breakfast is included with eligible room stays.',
+      q: 'What time are check-in and check-out?',
+      a: 'Check-in is from 2:00 PM and check-out is by 12:00 PM. Early check-in or late check-out may be available on request.',
     ),
     (
       q: 'Do you offer airport pickup?',
-      a: 'Yes. Airport pickup can be arranged through reception. Please share your flight details in advance.',
+      a: 'Yes. Airport pickup can be arranged through our front desk. Please share your arrival details in advance.',
     ),
     (
-      q: 'Is Sumeya Hotel smoke-free?',
-      a: 'Yes. Sumeya Hotel is a 100% smoke-free property for guest comfort and safety.',
+      q: 'Is breakfast included?',
+      a: 'Breakfast availability depends on the selected room/package. Please confirm during booking or contact reception.',
     ),
     (
-      q: 'How can I make a reservation?',
-      a: 'You can reserve through the app, call reception at +251 91 103 8120, or contact reservations by email at reservations@sumeyahotel.et.',
+      q: 'How can I modify or cancel a reservation?',
+      a: 'You can manage your reservation from the app or contact reception directly for assistance.',
+    ),
+    (
+      q: 'Do you have parking and Wi-Fi?',
+      a: 'Yes. Sumeya Hotel offers guest Wi-Fi and parking for visitors, subject to availability.',
     ),
   ];
+
+  List<({String q, String a})> _faqItems = _faqs;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFaqs();
+  }
+
+  Future<void> _loadFaqs() async {
+    try {
+      final remote = await ref.read(contactRepositoryProvider).fetchFaqs();
+      if (mounted && remote.isNotEmpty) {
+        setState(() {
+          _faqItems = remote.map((f) => (q: f.question, a: f.answer)).toList();
+        });
+      }
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -102,9 +123,29 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
     if (!ok && mounted) _showSnack('Email app is not available here.');
   }
 
-  void _submitContactForm() {
+  Future<void> _submitContactForm() async {
     if (!(_contactFormKey.currentState?.validate() ?? false)) return;
-    _showSnack('Thank you, ${_nameController.text.trim()}. Your message has been received (demo).');
+    final name = _nameController.text.trim();
+    final result = await ref.read(contactRepositoryProvider).submitInquiry(
+          name: name,
+          email: _emailController.text,
+          phone: _phoneController.text,
+          subject: 'General Contact Message',
+          message: _messageController.text,
+        );
+    if (!mounted) return;
+    if (!result.success) {
+      _showSnack(
+        result.error ?? 'Unable to send your message right now.',
+        isError: true,
+      );
+      return;
+    }
+    _showSnack(
+      SupabaseService.isInitialized
+          ? 'Thank you, $name. Your message has been received.'
+          : 'Thank you, $name. Your message has been received (demo).',
+    );
     _contactFormKey.currentState?.reset();
     _nameController.clear();
     _emailController.clear();
@@ -112,9 +153,28 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
     _messageController.clear();
   }
 
-  void _submitInquiry() {
+  Future<void> _submitInquiry() async {
     if (!(_inquiryFormKey.currentState?.validate() ?? false)) return;
-    _showSnack('Inquiry submitted: $_inquiryType. Our team will follow up (demo).');
+    final selectedType = _inquiryType;
+    final result = await ref.read(contactRepositoryProvider).submitInquiry(
+          name: _inquiryNameController.text,
+          email: _inquiryEmailController.text,
+          subject: selectedType,
+          message: _inquiryDetailsController.text,
+        );
+    if (!mounted) return;
+    if (!result.success) {
+      _showSnack(
+        result.error ?? 'Unable to submit inquiry right now.',
+        isError: true,
+      );
+      return;
+    }
+    _showSnack(
+      SupabaseService.isInitialized
+          ? 'Inquiry submitted: $selectedType. Our team will follow up.'
+          : 'Inquiry submitted: $selectedType. Our team will follow up (demo).',
+    );
     _inquiryFormKey.currentState?.reset();
     _inquiryNameController.clear();
     _inquiryEmailController.clear();
@@ -122,9 +182,13 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
     setState(() => _inquiryType = _inquiryTypes.first);
   }
 
-  void _showSnack(String message) {
+  void _showSnack(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: AppColors.emerald, behavior: SnackBarBehavior.floating),
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? AppColors.error : AppColors.emerald,
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 
@@ -510,14 +574,14 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
         color: Colors.transparent,
         child: Column(
           children: [
-            for (var i = 0; i < _faqs.length; i++) ...[
+            for (var i = 0; i < _faqItems.length; i++) ...[
               ExpansionTile(
                 tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                 childrenPadding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.md),
-                title: Text(_faqs[i].q, style: AppTypography.titleMedium()),
-                children: [Text(_faqs[i].a, style: AppTypography.bodyMedium())],
+                title: Text(_faqItems[i].q, style: AppTypography.titleMedium()),
+                children: [Text(_faqItems[i].a, style: AppTypography.bodyMedium())],
               ),
-              if (i != _faqs.length - 1) const Divider(height: 1),
+              if (i != _faqItems.length - 1) const Divider(height: 1),
             ],
           ],
         ),

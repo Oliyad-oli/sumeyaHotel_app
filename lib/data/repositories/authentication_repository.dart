@@ -75,13 +75,8 @@ class AuthenticationRepository {
               'Account created. Please check your email to confirm your account before signing in.',
         );
       }
-      await _ensureProfile(
-        userId: user.id,
-        name: name.trim(),
-        email: (user.email ?? email).trim().toLowerCase(),
-        phone: phone.trim(),
-        nationality: nationality.trim(),
-      );
+      // Profile row is created automatically by the auth.users database trigger
+      // with role='guest'. Direct client inserts are disabled in Phase 4.
       final profile = await _fetchProfile(user.id, fallbackEmail: user.email ?? email.trim());
       return AuthResult(user: profile);
     } on AuthException catch (e) {
@@ -128,6 +123,23 @@ class AuthenticationRepository {
     } catch (e) {
       debugPrint('Update profile error: $e');
       return const AuthResult(error: 'Unable to update profile right now.');
+    }
+  }
+
+  Future<AuthResult> changePassword({required String newPassword}) async {
+    if (!isConfigured) return AuthResult(error: SupabaseConfig.missingMessage);
+    try {
+      final user = _client.auth.currentUser;
+      if (user == null) {
+        return const AuthResult(error: 'Please sign in again to change your password.');
+      }
+      await _client.auth.updateUser(UserAttributes(password: newPassword));
+      return const AuthResult(message: 'Password updated successfully.');
+    } on AuthException catch (e) {
+      return AuthResult(error: _friendlyAuthError(e));
+    } catch (e) {
+      debugPrint('Change password error: $e');
+      return const AuthResult(error: 'Unable to update password right now.');
     }
   }
 
@@ -192,28 +204,6 @@ class AuthenticationRepository {
       nationality: (data['nationality'] as String?) ?? '',
       role: AuthRoleX.fromString((data['role'] as String?) ?? 'guest'),
     );
-  }
-
-  Future<void> _ensureProfile({
-    required String userId,
-    required String name,
-    required String email,
-    required String phone,
-    required String nationality,
-  }) async {
-    try {
-      await _client.from('profiles').upsert({
-        'id': userId,
-        'full_name': name,
-        'email': email,
-        'phone': phone,
-        'nationality': nationality,
-        'role': 'guest',
-      });
-    } catch (e) {
-      // Trigger may have already created the row; RLS may block privileged fields.
-      debugPrint('Profile ensure skipped: $e');
-    }
   }
 
   String _friendlyAuthError(AuthException e) {

@@ -12,11 +12,17 @@ import 'package:sumeya_hotel_app/features/admin/presentation/widgets/admin_share
 import 'package:sumeya_hotel_app/features/authentication/presentation/providers/authentication_provider.dart';
 import 'package:sumeya_hotel_app/features/bookings/presentation/providers/bookings_provider.dart';
 import 'package:sumeya_hotel_app/features/cashier/presentation/providers/cashier_provider.dart';
+import 'package:sumeya_hotel_app/data/services/supabase_service.dart';
 
-/// Module 11: Cashier Dashboard (frontend-only mock state).
-class CashierDashboardScreen extends ConsumerWidget {
+/// Module 11: Cashier Dashboard.
+class CashierDashboardScreen extends ConsumerStatefulWidget {
   const CashierDashboardScreen({super.key});
 
+  @override
+  ConsumerState<CashierDashboardScreen> createState() => _CashierDashboardScreenState();
+}
+
+class _CashierDashboardScreenState extends ConsumerState<CashierDashboardScreen> {
   static const _tabs = <({String label, IconData icon})>[
     (label: 'Overview', icon: Icons.dashboard_outlined),
     (label: 'Payments', icon: Icons.payments_outlined),
@@ -26,7 +32,17 @@ class CashierDashboardScreen extends ConsumerWidget {
   ];
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(cashierProvider.notifier).loadRemotePayments();
+      ref.read(bookingsProvider.notifier).loadRemoteBookings();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final selectedTab = ref.watch(cashierProvider.select((s) => s.selectedTab));
     final notifier = ref.read(cashierProvider.notifier);
 
@@ -379,12 +395,12 @@ class _PaymentsTabState extends ConsumerState<_PaymentsTab> {
     );
   }
 
-  void _handlePaymentAction(
+  Future<void> _handlePaymentAction(
     BuildContext context,
     WidgetRef ref,
     PaymentRecord payment,
     String value,
-  ) {
+  ) async {
     if (value == 'receipt') {
       _showReceiptSheet(context, payment);
       return;
@@ -393,8 +409,14 @@ class _PaymentsTabState extends ConsumerState<_PaymentsTab> {
       final name = value.split(':').last;
       final status = PaymentStatus.values.where((s) => s.name == name).firstOrNull;
       if (status != null) {
-        ref.read(cashierProvider.notifier).updatePaymentStatus(payment.id, status);
-        showAdminSnackBar(context, '${payment.receiptNumber} marked ${status.label}.');
+        final error = await ref.read(cashierProvider.notifier).updatePaymentStatus(payment.id, status);
+        if (context.mounted) {
+          showAdminSnackBar(
+            context,
+            error ?? '${payment.receiptNumber} marked ${status.label}.',
+            isError: error != null,
+          );
+        }
       }
       return;
     }
@@ -402,8 +424,14 @@ class _PaymentsTabState extends ConsumerState<_PaymentsTab> {
       final name = value.split(':').last;
       final method = PaymentMethod.values.where((m) => m.name == name).firstOrNull;
       if (method != null) {
-        ref.read(cashierProvider.notifier).updatePaymentMethod(payment.id, method);
-        showAdminSnackBar(context, '${payment.receiptNumber} method updated.');
+        final error = await ref.read(cashierProvider.notifier).updatePaymentMethod(payment.id, method);
+        if (context.mounted) {
+          showAdminSnackBar(
+            context,
+            error ?? '${payment.receiptNumber} method updated.',
+            isError: error != null,
+          );
+        }
       }
     }
   }
@@ -417,13 +445,16 @@ class _BookingPaymentsTab extends ConsumerWidget {
     final bookings = ref.watch(bookingsProvider).bookings;
     final cashier = ref.watch(cashierProvider);
 
-    // Show live bookings plus a few demo references for visibility.
-    final demoBookings = _demoBookingPayments();
-    final allRefs = bookings.map((b) => b.reference).toSet();
-    final displayBookings = [
-      ...bookings,
-      ...demoBookings.where((b) => !allRefs.contains(b.reference)),
-    ];
+    // When Supabase is configured, show real staff-visible bookings only.
+    // In local demo mode, keep seeded examples for visibility.
+    final displayBookings = SupabaseService.isInitialized
+        ? bookings
+        : [
+            ...bookings,
+            ..._demoBookingPayments().where(
+              (b) => !bookings.map((x) => x.reference).contains(b.reference),
+            ),
+          ];
 
     return AdminPageScroll(
       child: Column(
@@ -573,17 +604,20 @@ class _BookingPaymentCard extends ConsumerWidget {
     );
 
     if (confirmed == true && context.mounted) {
-      final record = ref.read(cashierProvider.notifier).recordPaymentForBooking(
+      final result = await ref.read(cashierProvider.notifier).recordPaymentForBooking(
             booking: booking,
             method: method,
             note: noteController.text.trim(),
           );
-      if (record != null) {
+      if (!context.mounted) return;
+      if (result.error != null) {
+        showAdminSnackBar(context, result.error!, isError: true);
+      } else if (result.record != null) {
         showAdminSnackBar(
           context,
-          'Payment confirmed. Receipt ${record.receiptNumber} generated.',
+          'Payment confirmed. Receipt ${result.record!.receiptNumber} generated.',
         );
-        _showReceiptSheet(context, record);
+        _showReceiptSheet(context, result.record!);
       }
     }
     noteController.dispose();

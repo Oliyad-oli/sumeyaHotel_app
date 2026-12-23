@@ -3,6 +3,14 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sumeya_hotel_app/data/models/auth_user.dart';
 import 'package:sumeya_hotel_app/data/repositories/authentication_repository.dart';
+import 'package:sumeya_hotel_app/features/admin/presentation/providers/admin_provider.dart';
+import 'package:sumeya_hotel_app/features/bookings/presentation/providers/bookings_provider.dart';
+import 'package:sumeya_hotel_app/features/cashier/presentation/providers/cashier_provider.dart';
+import 'package:sumeya_hotel_app/features/manager/presentation/providers/manager_provider.dart';
+import 'package:sumeya_hotel_app/features/notifications/presentation/providers/notifications_provider.dart';
+import 'package:sumeya_hotel_app/features/profile/presentation/providers/profile_provider.dart';
+import 'package:sumeya_hotel_app/features/restaurant/presentation/providers/restaurant_provider.dart';
+import 'package:sumeya_hotel_app/features/services/presentation/providers/services_provider.dart';
 
 class AuthenticationState {
   final AuthUser? user;
@@ -157,7 +165,20 @@ class AuthenticationNotifier extends Notifier<AuthenticationState> {
   Future<void> logout() async {
     state = state.copyWith(isLoading: true, clearError: true, clearMessage: true);
     await ref.read(authenticationRepositoryProvider).logout();
+    _invalidateUserScopedState();
     state = const AuthenticationState(isInitialized: true);
+  }
+
+  void _invalidateUserScopedState() {
+    // Clear sensitive in-memory state after sign-out.
+    ref.invalidate(bookingsProvider);
+    ref.invalidate(notificationsProvider);
+    ref.invalidate(servicesProvider);
+    ref.invalidate(restaurantProvider);
+    ref.invalidate(profilePreferencesProvider);
+    ref.invalidate(adminProvider);
+    ref.invalidate(cashierProvider);
+    ref.invalidate(managerProvider);
   }
 
   void clearError() {

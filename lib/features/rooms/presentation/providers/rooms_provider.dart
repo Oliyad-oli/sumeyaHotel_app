@@ -48,6 +48,7 @@ class RoomsState {
   final bool balconyOnly;
   final bool availableOnly;
   final RoomsSortOption sortOption;
+  final bool isRemoteCatalog;
 
   const RoomsState({
     required this.allCategories,
@@ -57,6 +58,7 @@ class RoomsState {
     this.balconyOnly = false,
     this.availableOnly = false,
     this.sortOption = RoomsSortOption.recommended,
+    this.isRemoteCatalog = false,
   });
 
   List<RoomUnit> unitsForCategory(String categoryId) {
@@ -132,6 +134,7 @@ class RoomsState {
     bool? balconyOnly,
     bool? availableOnly,
     RoomsSortOption? sortOption,
+    bool? isRemoteCatalog,
   }) {
     return RoomsState(
       allCategories: allCategories ?? this.allCategories,
@@ -141,18 +144,44 @@ class RoomsState {
       balconyOnly: balconyOnly ?? this.balconyOnly,
       availableOnly: availableOnly ?? this.availableOnly,
       sortOption: sortOption ?? this.sortOption,
+      isRemoteCatalog: isRemoteCatalog ?? this.isRemoteCatalog,
     );
   }
 }
 
 class RoomsNotifier extends Notifier<RoomsState> {
+  bool _remoteLoaded = false;
+
   @override
   RoomsState build() {
     final repository = ref.watch(roomsRepositoryProvider);
+    Future.microtask(loadRemoteRooms);
     return RoomsState(
       allCategories: repository.getRoomCategories(),
       allUnits: repository.getRoomUnits(),
     );
+  }
+
+  Future<void> loadRemoteRooms({bool force = false}) async {
+    if (_remoteLoaded && !force) return;
+    try {
+      final remote = await ref.read(roomsRepositoryProvider).fetchRemoteRooms();
+      if (remote != null && remote.categories.isNotEmpty) {
+        _remoteLoaded = true;
+        state = state.copyWith(
+          allCategories: remote.categories,
+          allUnits: remote.units,
+          isRemoteCatalog: true,
+        );
+      } else if (remote != null) {
+        // Remote responded but catalog is empty (e.g. rooms not seeded yet).
+        // Keep local fallback for browsing, but do NOT mark as remote-loaded so we retry.
+        state = state.copyWith(isRemoteCatalog: false);
+      }
+    } catch (_) {
+      // Keep local fallback catalog if remote fetch fails; allow retry.
+      state = state.copyWith(isRemoteCatalog: false);
+    }
   }
 
   void setSearchQuery(String query) {

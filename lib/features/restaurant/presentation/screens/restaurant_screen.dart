@@ -33,10 +33,10 @@ class _RestaurantScreenState extends ConsumerState<RestaurantScreen> {
     super.dispose();
   }
 
-  void _submitOrder() {
+  Future<void> _submitOrder() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final notifier = ref.read(restaurantProvider.notifier);
-    final order = notifier.submitOrder(
+    final order = await notifier.submitOrderAsync(
       RestaurantOrderDraft(
         guestName: _guestController.text,
         roomNumber: _roomController.text,
@@ -45,9 +45,12 @@ class _RestaurantScreenState extends ConsumerState<RestaurantScreen> {
         notes: _notesController.text,
       ),
     );
+    if (!mounted) return;
     if (order == null) {
+      final error = ref.read(restaurantProvider).error;
       setState(
-        () => _feedback = 'Select at least one dish before placing an order.',
+        () => _feedback =
+            error ?? 'Select at least one dish before placing an order.',
       );
       return;
     }

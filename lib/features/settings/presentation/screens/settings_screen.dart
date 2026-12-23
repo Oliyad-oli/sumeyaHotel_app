@@ -1,19 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sumeya_hotel_app/core/config/supabase_config.dart';
 import 'package:sumeya_hotel_app/core/constants/app_colors.dart';
 import 'package:sumeya_hotel_app/core/constants/app_spacing.dart';
 import 'package:sumeya_hotel_app/core/routing/app_routes.dart';
 import 'package:sumeya_hotel_app/core/theme/app_typography.dart';
 import 'package:sumeya_hotel_app/core/widgets/sumeya_primary_button.dart';
 import 'package:sumeya_hotel_app/data/models/auth_user.dart';
+import 'package:sumeya_hotel_app/data/repositories/authentication_repository.dart';
 import 'package:sumeya_hotel_app/features/authentication/presentation/providers/authentication_provider.dart';
 import 'package:sumeya_hotel_app/features/profile/presentation/providers/profile_provider.dart';
 import 'package:sumeya_hotel_app/features/settings/presentation/providers/settings_provider.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Module 14: Settings and General Features (frontend-only, local state).
+/// Module 14: Settings and General Features.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -112,8 +111,8 @@ class SettingsScreen extends ConsumerWidget {
                     _ActionTile(
                       icon: Icons.lock_outline_rounded,
                       title: 'Change Password',
-                      subtitle: 'Update your password (local demo)',
-                      onTap: () => _showChangePassword(context),
+                      subtitle: 'Update your account password securely',
+                      onTap: () => _showChangePassword(context, ref),
                     ),
                     const Divider(height: 1),
                     _ActionTile(
@@ -266,7 +265,7 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  static void _showChangePassword(BuildContext context) {
+  static void _showChangePassword(BuildContext context, WidgetRef ref) {
     final formKey = GlobalKey<FormState>();
     final newController = TextEditingController();
     final confirmController = TextEditingController();
@@ -339,31 +338,29 @@ class SettingsScreen extends ConsumerWidget {
                         : () async {
                             if (!(formKey.currentState?.validate() ?? false)) return;
                             setSheetState(() => loading = true);
-                            try {
-                              if (!SupabaseConfig.isConfigured) {
-                                throw const AuthException('Supabase is not configured for this build.');
-                              }
-                              final client = Supabase.instance.client;
-                              final user = client.auth.currentUser;
-                              if (user == null) {
-                                throw const AuthException('Please sign in again to change your password.');
-                              }
-                              await client.auth.updateUser(UserAttributes(password: newController.text));
-                              if (!sheetContext.mounted) return;
-                              Navigator.pop(sheetContext);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Password updated successfully.'), backgroundColor: AppColors.emerald),
-                              );
-                            } catch (e) {
+                            final result = await ref
+                                .read(authenticationRepositoryProvider)
+                                .changePassword(newPassword: newController.text);
+                            if (!sheetContext.mounted) return;
+                            if (result.error != null) {
                               setSheetState(() => loading = false);
-                              if (!sheetContext.mounted) return;
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text(e is AuthException ? e.message : 'Unable to update password right now.'),
+                                  content: Text(result.error!),
                                   backgroundColor: AppColors.error,
                                 ),
                               );
+                              return;
                             }
+                            Navigator.pop(sheetContext);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  result.message ?? 'Password updated successfully.',
+                                ),
+                                backgroundColor: AppColors.emerald,
+                              ),
+                            );
                           },
                   ),
                 ],

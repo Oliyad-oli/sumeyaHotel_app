@@ -24,7 +24,7 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
-  testWidgets('login, register, and profile routes render immediately', (tester) async {
+  testWidgets('login, register, and protected profile routes behave safely', (tester) async {
     final container = _createContainer();
     addTearDown(container.dispose);
     final router = container.read(appRouterProvider);
@@ -41,6 +41,7 @@ void main() {
 
     router.go('/profile');
     await tester.pumpAndSettle();
+    // Protected route redirects unauthenticated users to auth.
     expect(find.text('Welcome Back'), findsOneWidget);
   });
 
@@ -58,6 +59,25 @@ void main() {
     expect(find.text('My Profile'), findsOneWidget);
     expect(find.text('Upcoming Reservations'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('staff dashboard routes redirect unauthorized users', (tester) async {
+    final container = _createContainer();
+    addTearDown(container.dispose);
+    final router = container.read(appRouterProvider);
+
+    await tester.pumpWidget(UncontrolledProviderScope(container: container, child: MaterialApp.router(routerConfig: router)));
+
+    router.go('/admin/dashboard');
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome Back'), findsOneWidget);
+
+    await container.read(authenticationProvider.notifier).login('guest@example.com', 'Password123');
+    router.go('/admin/dashboard');
+    await tester.pumpAndSettle();
+    // Guest must not access admin dashboard; redirected to guest/home route.
+    expect(find.text('Book Your Stay'), findsOneWidget);
+    expect(find.text('Admin Dashboard'), findsNothing);
   });
 
   testWidgets('booking cancellation dialog closes without lifecycle assertion', (tester) async {

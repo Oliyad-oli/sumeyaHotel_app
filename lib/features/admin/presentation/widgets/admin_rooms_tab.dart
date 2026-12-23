@@ -478,8 +478,6 @@ class _AdminRoomsTabState extends ConsumerState<AdminRoomsTab> {
         );
       }
     }
-    numberController.dispose();
-    floorController.dispose();
   }
 
   Future<void> _openCategoryDialog(
@@ -599,11 +597,6 @@ class _AdminRoomsTabState extends ConsumerState<AdminRoomsTab> {
         '${nameController.text.trim()} pricing updated.',
       );
     }
-    nameController.dispose();
-    taglineController.dispose();
-    priceController.dispose();
-    guestsController.dispose();
-    sizeController.dispose();
   }
 }
 

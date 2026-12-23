@@ -13,6 +13,7 @@ import 'package:sumeya_hotel_app/data/repositories/bookings_repository.dart';
 import 'package:sumeya_hotel_app/features/bookings/presentation/providers/bookings_provider.dart';
 import 'package:sumeya_hotel_app/features/home/presentation/providers/home_provider.dart';
 import 'package:sumeya_hotel_app/features/rooms/presentation/providers/rooms_provider.dart';
+import 'package:sumeya_hotel_app/data/services/supabase_service.dart';
 import 'package:sumeya_hotel_app/shared/widgets/hotel_asset_image.dart';
 
 class BookingScreen extends ConsumerStatefulWidget {
@@ -112,6 +113,19 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     if (category == null) {
       setState(() => _error = 'Please select a room category.');
       return;
+    }
+    if (SupabaseService.isInitialized) {
+      final isUuid = RegExp(
+        r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
+      ).hasMatch(category.id.trim());
+      final roomsState = ref.read(roomsProvider);
+      if (!isUuid || !roomsState.isRemoteCatalog) {
+        setState(() {
+          _error =
+              'Live room catalog is not synced from Supabase yet. Please wait a moment and try again, or ask an admin to seed room categories/rooms in Supabase.';
+        });
+        return;
+      }
     }
     final result = await ref
         .read(bookingsProvider.notifier)

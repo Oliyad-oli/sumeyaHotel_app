@@ -370,11 +370,11 @@ class _ServiceRequestSheetState extends ConsumerState<_ServiceRequestSheet> {
               SumeyaPrimaryButton(
                 label: 'Submit Request',
                 backgroundColor: AppColors.emerald,
-                onPressed: () {
+                onPressed: () async {
                   if (!(_formKey.currentState?.validate() ?? false)) return;
-                  final request = ref
+                  final request = await ref
                       .read(servicesProvider.notifier)
-                      .submitRequest(
+                      .submitRequestAsync(
                         ServiceRequestDraft(
                           serviceId: widget.service.id,
                           guestName: _nameController.text,
@@ -384,7 +384,20 @@ class _ServiceRequestSheetState extends ConsumerState<_ServiceRequestSheet> {
                           notes: _notesController.text,
                         ),
                       );
-                  if (request != null) Navigator.pop(context, request);
+                  if (!context.mounted) return;
+                  if (request != null) {
+                    Navigator.pop(context, request);
+                  } else {
+                    final error = ref.read(servicesProvider).error;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          error ?? 'Unable to submit service request right now.',
+                        ),
+                        backgroundColor: AppColors.error,
+                      ),
+                    );
+                  }
                 },
               ),
             ],

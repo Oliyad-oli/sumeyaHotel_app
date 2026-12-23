@@ -30,6 +30,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         ref.read(authenticationProvider.notifier).initialize();
+        ref.read(bookingsProvider.notifier).loadRemoteBookings();
       }
     });
   }
