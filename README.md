@@ -17,3 +17,20 @@ What You Can Do
 Experience Sumeya Hotel
 
 At Sumeya Hotel, we combine modern comfort with authentic hospitality to ensure every guest feels right at home.
+
+---
+
+## Development (Flutter + Supabase)
+
+This app is built with Flutter and Supabase (Auth + Postgres + RLS/RPC).
+
+### Run
+```bash
+flutter pub get
+flutter run -d chrome --dart-define-from-file=config/supabase.json
+```
+
+### Notes
+- Use only the Supabase **anon/publishable** key in the app. Never use service-role keys in Flutter/Git.
+- Supabase SQL migrations, seed, and tests are in `supabase/`.
+- See `docs/APP_UPDATES.md` for recent implementation and integration notes.

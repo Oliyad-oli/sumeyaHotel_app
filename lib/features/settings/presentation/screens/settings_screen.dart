@@ -20,8 +20,6 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authenticationProvider).user;
     final settings = ref.watch(settingsProvider);
-    final profilePrefs = ref.watch(profilePreferencesProvider);
-    final profileNotifier = ref.read(profilePreferencesProvider.notifier);
     final settingsNotifier = ref.read(settingsProvider.notifier);
 
     return Scaffold(
@@ -39,13 +37,6 @@ class SettingsScreen extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.sm),
                   _SettingsCard(children: [
                     _ActionTile(
-                      icon: Icons.person_outline_rounded,
-                      title: 'Profile Settings',
-                      subtitle: user == null ? 'Sign in to manage your profile' : 'Edit your personal information',
-                      onTap: () => context.push(AppRoutes.profile),
-                    ),
-                    const Divider(height: 1),
-                    _ActionTile(
                       icon: Icons.manage_accounts_outlined,
                       title: 'Account Settings',
                       subtitle: user == null ? 'No signed-in account' : 'Signed in as ${user.email}',
@@ -57,16 +48,6 @@ class SettingsScreen extends ConsumerWidget {
                       title: 'Notification Preferences',
                       subtitle: 'Booking, service, and promotional alerts',
                       onTap: () => _showNotificationPreferences(context, ref),
-                    ),
-                    const Divider(height: 1),
-                    _LanguageTile(
-                      value: profilePrefs.language,
-                      onChanged: profileNotifier.setLanguage,
-                    ),
-                    const Divider(height: 1),
-                    _ThemeTile(
-                      mode: settings.themeMode,
-                      onChanged: settingsNotifier.setThemeMode,
                     ),
                   ]),
                   const SizedBox(height: AppSpacing.lg),
@@ -194,15 +175,6 @@ class SettingsScreen extends ConsumerWidget {
               ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close')),
-          if (user != null)
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                context.push(AppRoutes.profile);
-              },
-              style: ElevatedButton.styleFrom(minimumSize: const Size(0, 40), backgroundColor: AppColors.emerald),
-              child: const Text('Open Profile'),
-            ),
         ],
       ),
     );
@@ -436,9 +408,11 @@ class SettingsScreen extends ConsumerWidget {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('About Sumeya Hotel App', style: AppTypography.titleLarge()),
+        title: Text('About Sumeya Hotel', style: AppTypography.titleLarge()),
         content: Text(
-          'Sumeya Hotel mobile application frontend.\n\nThis demo build uses local mock data and local state only. Booking, payment, dashboard, and settings actions are simulated for frontend review.',
+          'Sumeya Hotel offers luxury hospitality in Harar, Ethiopia, combining comfort, culture, and genuine guest care.\n\n'
+          'Through this app, guests can explore elegant rooms, discover dining and hotel services, manage reservations, and stay connected with Sumeya Hotel.\n\n'
+          'Developed by Oliyad Dandena.',
           style: AppTypography.bodyMedium(),
         ),
         actions: [
@@ -524,72 +498,6 @@ class _ActionTile extends StatelessWidget {
       subtitle: Text(subtitle, style: AppTypography.bodyMedium()),
       trailing: const Icon(Icons.chevron_right_rounded),
       onTap: onTap,
-    );
-  }
-}
-
-class _LanguageTile extends StatelessWidget {
-  final ProfileLanguage value;
-  final ValueChanged<ProfileLanguage> onChanged;
-  const _LanguageTile({required this.value, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      leading: const Icon(Icons.language_rounded, color: AppColors.emerald),
-      title: Text('Language', style: AppTypography.titleMedium()),
-      subtitle: Text(value.label, style: AppTypography.bodyMedium()),
-      trailing: DropdownButtonHideUnderline(
-        child: DropdownButton<ProfileLanguage>(
-          value: value,
-          items: ProfileLanguage.values
-              .map((l) => DropdownMenuItem(value: l, child: Text(l.label)))
-              .toList(),
-          onChanged: (v) {
-            if (v != null) onChanged(v);
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _ThemeTile extends StatelessWidget {
-  final ThemeMode mode;
-  final ValueChanged<ThemeMode> onChanged;
-  const _ThemeTile({required this.mode, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    String label;
-    switch (mode) {
-      case ThemeMode.light:
-        label = 'Light';
-        break;
-      case ThemeMode.dark:
-        label = 'Dark';
-        break;
-      case ThemeMode.system:
-        label = 'System default';
-        break;
-    }
-    return ListTile(
-      leading: const Icon(Icons.palette_outlined, color: AppColors.emerald),
-      title: Text('Theme', style: AppTypography.titleMedium()),
-      subtitle: Text(label, style: AppTypography.bodyMedium()),
-      trailing: DropdownButtonHideUnderline(
-        child: DropdownButton<ThemeMode>(
-          value: mode,
-          items: const [
-            DropdownMenuItem(value: ThemeMode.light, child: Text('Light')),
-            DropdownMenuItem(value: ThemeMode.dark, child: Text('Dark')),
-            DropdownMenuItem(value: ThemeMode.system, child: Text('System')),
-          ],
-          onChanged: (v) {
-            if (v != null) onChanged(v);
-          },
-        ),
-      ),
     );
   }
 }

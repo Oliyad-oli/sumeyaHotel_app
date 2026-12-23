@@ -107,9 +107,20 @@ class AdminNotifier extends Notifier<AdminState> {
     final repository = ref.read(adminRepositoryProvider);
     final categories = repository.categories.isNotEmpty
         ? repository.categories
-        : List<RoomCategory>.from(RoomsMockData.categories);
+        : (SupabaseService.isInitialized ? const <RoomCategory>[] : List<RoomCategory>.from(RoomsMockData.categories));
     if (SupabaseService.isInitialized) {
       Future.microtask(loadRemoteData);
+      return AdminState(
+        selectedTab: 0,
+        rooms: const [],
+        categories: categories,
+        customers: const [],
+        employees: const [],
+        services: const [],
+        sampleBookings: const [],
+        settings: repository.settings,
+        isLoading: true,
+      );
     }
     return AdminState(
       selectedTab: 0,

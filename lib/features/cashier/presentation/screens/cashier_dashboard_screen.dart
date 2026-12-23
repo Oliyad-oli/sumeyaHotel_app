@@ -61,6 +61,14 @@ class _CashierDashboardScreenState extends ConsumerState<CashierDashboardScreen>
         ),
         actions: [
           IconButton(
+            tooltip: 'Refresh',
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: () {
+              ref.read(cashierProvider.notifier).loadRemotePayments();
+              ref.read(bookingsProvider.notifier).loadRemoteBookings();
+            },
+          ),
+          IconButton(
             tooltip: 'Back to Hotel App',
             icon: const Icon(Icons.home_outlined),
             onPressed: () => context.go(AppRoutes.home),
@@ -131,14 +139,20 @@ class _CashierDashboardScreenState extends ConsumerState<CashierDashboardScreen>
               ),
             ),
             Expanded(
-              child: switch (selectedTab) {
-                0 => _CashierOverviewTab(onNavigateToTab: notifier.setTab),
-                1 => const _PaymentsTab(),
-                2 => const _BookingPaymentsTab(),
-                3 => const _ReceiptsTab(),
-                4 => const _TransactionHistoryTab(),
-                _ => _CashierOverviewTab(onNavigateToTab: notifier.setTab),
-              },
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  await ref.read(cashierProvider.notifier).loadRemotePayments();
+                  await ref.read(bookingsProvider.notifier).loadRemoteBookings();
+                },
+                child: switch (selectedTab) {
+                  0 => _CashierOverviewTab(onNavigateToTab: notifier.setTab),
+                  1 => const _PaymentsTab(),
+                  2 => const _BookingPaymentsTab(),
+                  3 => const _ReceiptsTab(),
+                  4 => const _TransactionHistoryTab(),
+                  _ => _CashierOverviewTab(onNavigateToTab: notifier.setTab),
+                },
+              ),
             ),
           ],
         ),

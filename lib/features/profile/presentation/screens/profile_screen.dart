@@ -329,30 +329,6 @@ class _ProfileView extends ConsumerWidget {
                   ),
                   const Divider(height: 1),
                   _SettingsTile(
-                    icon: Icons.language_rounded,
-                    title: 'Language',
-                    subtitle: preferences.language.label,
-                    trailing: DropdownButtonHideUnderline(
-                      child: DropdownButton<ProfileLanguage>(
-                        value: preferences.language,
-                        items: ProfileLanguage.values
-                            .map(
-                              (language) => DropdownMenuItem(
-                                value: language,
-                                child: Text(language.label),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (language) {
-                          if (language != null) {
-                            preferenceNotifier.setLanguage(language);
-                          }
-                        },
-                      ),
-                    ),
-                  ),
-                  const Divider(height: 1),
-                  _SettingsTile(
                     icon: Icons.notifications_active_outlined,
                     title: 'Booking notifications',
                     subtitle: 'Confirmation and stay reminders',

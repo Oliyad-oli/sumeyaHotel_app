@@ -67,6 +67,14 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         ),
         actions: [
           IconButton(
+            tooltip: 'Refresh',
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: () {
+              ref.read(adminProvider.notifier).loadRemoteData();
+              ref.read(bookingsProvider.notifier).loadRemoteBookings();
+            },
+          ),
+          IconButton(
             tooltip: 'Back to Hotel App',
             icon: const Icon(Icons.home_outlined),
             onPressed: () => context.go(AppRoutes.home),
@@ -144,17 +152,23 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ),
             ),
             Expanded(
-              child: switch (selectedTab) {
-                0 => AdminOverviewTab(onNavigateToTab: notifier.setTab),
-                1 => const AdminRoomsTab(),
-                2 => const AdminBookingsTab(),
-                3 => const AdminCustomersTab(),
-                4 => const AdminEmployeesTab(),
-                5 => const AdminServicesTab(),
-                6 => const AdminReportsTab(),
-                7 => const AdminSettingsTab(),
-                _ => AdminOverviewTab(onNavigateToTab: notifier.setTab),
-              },
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  await ref.read(adminProvider.notifier).loadRemoteData();
+                  await ref.read(bookingsProvider.notifier).loadRemoteBookings();
+                },
+                child: switch (selectedTab) {
+                  0 => AdminOverviewTab(onNavigateToTab: notifier.setTab),
+                  1 => const AdminRoomsTab(),
+                  2 => const AdminBookingsTab(),
+                  3 => const AdminCustomersTab(),
+                  4 => const AdminEmployeesTab(),
+                  5 => const AdminServicesTab(),
+                  6 => const AdminReportsTab(),
+                  7 => const AdminSettingsTab(),
+                  _ => AdminOverviewTab(onNavigateToTab: notifier.setTab),
+                },
+              ),
             ),
           ],
         ),

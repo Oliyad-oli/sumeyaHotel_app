@@ -89,6 +89,7 @@ class CashierNotifier extends Notifier<CashierState> {
     final repo = ref.read(cashierRepositoryProvider);
     if (SupabaseService.isInitialized) {
       Future.microtask(loadRemotePayments);
+      return const CashierState(payments: [], isLoading: true);
     }
     return CashierState(payments: repo.payments);
   }

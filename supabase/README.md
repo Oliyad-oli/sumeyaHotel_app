@@ -23,6 +23,7 @@ Do not use this to modify the website project.
 - `migrations/20260330000700_phase6_staff_ops_rpcs.sql` — Phase 6 staff payment-management RPCs (`update_payment_status_secure`, `update_payment_method_secure`) with role checks, status-transition validation, booking payment-status sync, and audit logging. **Review/apply on dev/staging before using cashier refund/fail/method-change actions against Supabase.**
 - `seeds/seed_rooms_catalog.sql` — DEV/STAGING seed for real UUID `room_categories`/`rooms` rows (required before live Supabase booking if catalog tables are empty).
 - `tests/phase4_rls_security_tests.sql` — transactional SQL security test suite (ends with `rollback;`, run ONLY on dev/staging).
+- `tests/phase6_staff_rpc_tests.sql` — transactional Phase 6 payment RPC tests (ends with `rollback;`, run ONLY on dev/staging).
 
 ## Before applying (manual)
 1. Use a **dev/staging Supabase project** first (not production).

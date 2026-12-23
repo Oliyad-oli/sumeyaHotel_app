@@ -6,19 +6,34 @@ import 'package:sumeya_hotel_app/core/theme/app_typography.dart';
 /// Scrollable, width-constrained page wrapper shared by every admin tab.
 class AdminPageScroll extends StatelessWidget {
   final Widget child;
-  const AdminPageScroll({required this.child, super.key});
+  final Future<void> Function()? onRefresh;
+  final double maxWidth;
+
+  const AdminPageScroll({
+    required this.child,
+    this.onRefresh,
+    this.maxWidth = 600,
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.md),
+    final scroll = SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.lg,
+      ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
+          constraints: BoxConstraints(maxWidth: maxWidth),
           child: child,
         ),
       ),
     );
+
+    if (onRefresh == null) return scroll;
+    return RefreshIndicator(onRefresh: onRefresh!, child: scroll);
   }
 }
 

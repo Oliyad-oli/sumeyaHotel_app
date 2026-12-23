@@ -179,6 +179,17 @@ class _AuthenticationScreenState extends ConsumerState<AuthenticationScreen> {
     return Scaffold(
       backgroundColor: AppColors.ivory,
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          tooltip: 'Back',
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.home);
+            }
+          },
+        ),
         title: Text(authState.user == null ? 'Account Access' : 'My Account'),
       ),
       body: SafeArea(

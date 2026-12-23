@@ -66,6 +66,16 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
         ),
         actions: [
           IconButton(
+            tooltip: 'Refresh',
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: () {
+              ref.read(adminProvider.notifier).loadRemoteData();
+              ref.read(bookingsProvider.notifier).loadRemoteBookings();
+              ref.read(servicesProvider.notifier).loadRemoteData();
+              ref.read(restaurantProvider.notifier).loadRemoteData();
+            },
+          ),
+          IconButton(
             tooltip: 'Back to Hotel App',
             icon: const Icon(Icons.home_outlined),
             onPressed: () => context.go(AppRoutes.home),
@@ -131,13 +141,21 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
               ),
             ),
             Expanded(
-              child: switch (selectedTab) {
-                0 => _ManagerOverviewTab(onNavigateToTab: notifier.setTab),
-                1 => const _ManagerReportsTab(),
-                2 => const _ManagerStaffTab(),
-                3 => const _ManagerOperationsTab(),
-                _ => _ManagerOverviewTab(onNavigateToTab: notifier.setTab),
-              },
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  await ref.read(adminProvider.notifier).loadRemoteData();
+                  await ref.read(bookingsProvider.notifier).loadRemoteBookings();
+                  ref.read(servicesProvider.notifier).loadRemoteData();
+                  ref.read(restaurantProvider.notifier).loadRemoteData();
+                },
+                child: switch (selectedTab) {
+                  0 => _ManagerOverviewTab(onNavigateToTab: notifier.setTab),
+                  1 => const _ManagerReportsTab(),
+                  2 => const _ManagerStaffTab(),
+                  3 => const _ManagerOperationsTab(),
+                  _ => _ManagerOverviewTab(onNavigateToTab: notifier.setTab),
+                },
+              ),
             ),
           ],
         ),
