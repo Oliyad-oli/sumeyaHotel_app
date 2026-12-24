@@ -10,6 +10,7 @@ import 'package:sumeya_hotel_app/features/rooms/presentation/providers/rooms_pro
 import 'package:sumeya_hotel_app/features/rooms/presentation/widgets/room_booking_preview_sheet.dart';
 import 'package:sumeya_hotel_app/features/rooms/presentation/widgets/room_category_card.dart';
 import 'package:sumeya_hotel_app/features/rooms/presentation/widgets/rooms_filter_bar.dart';
+import 'package:sumeya_hotel_app/shared/widgets/animated_reveal.dart';
 
 /// Reusable Rooms catalog view embedded inside HomeScreen's Rooms tab and
 /// standalone [RoomsScreen] route.
@@ -128,25 +129,26 @@ class RoomsFeedView extends ConsumerWidget {
                 )
               else
                 Column(
-                  children: categories.map((cat) {
-                    final units = state.unitsForCategory(cat.id);
-                    final availableCount = state.availableCountFor(cat.id);
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                      child: RoomCategoryCard(
-                        category: cat,
-                        availableUnitsCount: availableCount,
-                        totalUnitsCount: units.length,
-                        onViewDetailsTap: () =>
-                            context.push(AppRoutes.roomDetailsPath(cat.id)),
-                        onBookNowTap: () => RoomBookingPreviewSheet.show(
-                          context,
-                          ref: ref,
-                          category: cat,
+                  children: [
+                    for (var i = 0; i < categories.length; i++)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                        child: AnimatedReveal(
+                          delay: Duration(milliseconds: 60 * i),
+                          child: RoomCategoryCard(
+                            category: categories[i],
+                            availableUnitsCount: state.availableCountFor(categories[i].id),
+                            totalUnitsCount: state.unitsForCategory(categories[i].id).length,
+                            onViewDetailsTap: () => context.push(AppRoutes.roomDetailsPath(categories[i].id)),
+                            onBookNowTap: () => RoomBookingPreviewSheet.show(
+                              context,
+                              ref: ref,
+                              category: categories[i],
+                            ),
+                          ),
                         ),
                       ),
-                    );
-                  }).toList(),
+                  ],
                 ),
             ],
           ),

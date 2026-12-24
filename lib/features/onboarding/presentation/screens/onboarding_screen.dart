@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sumeya_hotel_app/core/constants/app_colors.dart';
@@ -23,31 +26,93 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 }
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
+  static const int _kLoopSeed = 10000;
+  static const Duration _kAutoScrollInterval = Duration(seconds: 4);
+  static const Duration _kPageAnimationDuration = Duration(milliseconds: 420);
+
   late final PageController _pageController;
+  late final int _initialVirtualPage;
+  Timer? _autoTimer;
+  bool _isUserInteracting = false;
 
   @override
   void initState() {
     super.initState();
-    _pageController = PageController();
+    final slidesCount = ref.read(onboardingProvider).slides.length;
+    _initialVirtualPage = _kLoopSeed - (_kLoopSeed % slidesCount);
+    _pageController = PageController(initialPage: _initialVirtualPage);
+    _startAutoScroll();
   }
 
   @override
   void dispose() {
+    _autoTimer?.cancel();
     _pageController.dispose();
     super.dispose();
   }
 
+  void _startAutoScroll() {
+    _autoTimer?.cancel();
+    _autoTimer = Timer.periodic(_kAutoScrollInterval, (_) {
+      if (!mounted || _isUserInteracting) return;
+      if (!_pageController.hasClients) return;
+      final current = _pageController.page?.round() ?? _initialVirtualPage;
+      _animateToVirtualPage(current + 1);
+    });
+  }
+
+  void _pauseAutoScroll() {
+    _isUserInteracting = true;
+    _autoTimer?.cancel();
+  }
+
+  void _resumeAutoScroll() {
+    if (!mounted) return;
+    _isUserInteracting = false;
+    _startAutoScroll();
+  }
+
+  void _animateToVirtualPage(int page) {
+    if (!_pageController.hasClients) return;
+    _pageController.animateToPage(
+      page,
+      duration: _kPageAnimationDuration,
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   void _finishOnboarding() {
+    _autoTimer?.cancel();
     ref.read(onboardingProvider.notifier).markCompleted();
     context.go(AppRoutes.home);
   }
 
-  void _goToPage(int pageIndex) {
-    _pageController.animateToPage(
-      pageIndex,
-      duration: const Duration(milliseconds: 380),
-      curve: Curves.easeOutCubic,
-    );
+  void _goToRealPage(int realIndex) {
+    final slidesCount = ref.read(onboardingProvider).slides.length;
+    if (slidesCount == 0) return;
+    final currentVirtual = _pageController.hasClients
+        ? (_pageController.page?.round() ?? _initialVirtualPage)
+        : _initialVirtualPage;
+    final currentReal = currentVirtual % slidesCount;
+    var delta = realIndex - currentReal;
+    // Take shortest forward/backward move for a natural feel.
+    if (delta > slidesCount / 2) delta -= slidesCount;
+    if (delta < -(slidesCount / 2)) delta += slidesCount;
+    _animateToVirtualPage(currentVirtual + delta);
+  }
+
+  void _goNext() {
+    final current = _pageController.hasClients
+        ? (_pageController.page?.round() ?? _initialVirtualPage)
+        : _initialVirtualPage;
+    _animateToVirtualPage(current + 1);
+  }
+
+  void _goPrevious() {
+    final current = _pageController.hasClients
+        ? (_pageController.page?.round() ?? _initialVirtualPage)
+        : _initialVirtualPage;
+    _animateToVirtualPage(current - 1);
   }
 
   @override
@@ -131,16 +196,50 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
                 // Onboarding Slides PageView
                 Expanded(
-                  child: PageView.builder(
-                    controller: _pageController,
-                    physics: const BouncingScrollPhysics(),
-                    itemCount: slides.length,
-                    onPageChanged: (index) {
-                      ref.read(onboardingProvider.notifier).setPage(index);
-                    },
-                    itemBuilder: (context, index) {
-                      return OnboardingSlidePage(slide: slides[index]);
-                    },
+                  child: Listener(
+                    onPointerDown: (_) => _pauseAutoScroll(),
+                    onPointerUp: (_) => _resumeAutoScroll(),
+                    onPointerCancel: (_) => _resumeAutoScroll(),
+                    child: NotificationListener<UserScrollNotification>(
+                      onNotification: (notification) {
+                        // Extra safety: pause while user is actively dragging.
+                        if (notification.direction != ScrollDirection.idle) {
+                          _pauseAutoScroll();
+                        } else {
+                          _resumeAutoScroll();
+                        }
+                        return false;
+                      },
+                      child: PageView.builder(
+                        controller: _pageController,
+                        physics: const BouncingScrollPhysics(),
+                        itemCount: _kLoopSeed * 2,
+                        onPageChanged: (virtualIndex) {
+                          final realIndex = virtualIndex % slides.length;
+                          ref.read(onboardingProvider.notifier).setPage(realIndex);
+                        },
+                        itemBuilder: (context, virtualIndex) {
+                          final realIndex = virtualIndex % slides.length;
+                          return AnimatedBuilder(
+                            animation: _pageController,
+                            builder: (context, child) {
+                              double page = _initialVirtualPage.toDouble();
+                              if (_pageController.position.haveDimensions) {
+                                page = _pageController.page ?? page;
+                              }
+                              final delta = (page - virtualIndex).abs().clamp(0.0, 1.0);
+                              final scale = 1 - (delta * 0.04);
+                              final opacity = 1 - (delta * 0.25);
+                              return Transform.scale(
+                                scale: scale,
+                                child: Opacity(opacity: opacity, child: child),
+                              );
+                            },
+                            child: OnboardingSlidePage(slide: slides[realIndex]),
+                          );
+                        },
+                      ),
+                    ),
                   ),
                 ),
 
@@ -160,7 +259,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           OnboardingPageIndicator(
                             count: slides.length,
                             currentIndex: state.currentPage,
-                            onDotTap: _goToPage,
+                            onDotTap: _goToRealPage,
                           ),
                           Text(
                             '0${state.currentPage + 1} / 0${slides.length}',
@@ -178,8 +277,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                               width: 54,
                               height: 54,
                               child: OutlinedButton(
-                                onPressed: () =>
-                                    _goToPage(state.currentPage - 1),
+                                onPressed: _goPrevious,
                                 style: OutlinedButton.styleFrom(
                                   padding: EdgeInsets.zero,
                                   side: const BorderSide(
@@ -218,7 +316,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                   if (isLastPage) {
                                     _finishOnboarding();
                                   } else {
-                                    _goToPage(state.currentPage + 1);
+                                    _goNext();
                                   }
                                 },
                               ),

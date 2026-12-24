@@ -9,6 +9,7 @@ import 'package:sumeya_hotel_app/data/models/menu_item.dart';
 import 'package:sumeya_hotel_app/data/models/restaurant_order.dart';
 import 'package:sumeya_hotel_app/features/restaurant/presentation/providers/restaurant_provider.dart';
 import 'package:sumeya_hotel_app/shared/widgets/hotel_asset_image.dart';
+import 'package:sumeya_hotel_app/shared/widgets/animated_reveal.dart';
 
 class RestaurantScreen extends ConsumerStatefulWidget {
   const RestaurantScreen({super.key});
@@ -122,26 +123,22 @@ class _RestaurantScreenState extends ConsumerState<RestaurantScreen> {
                               child: Wrap(
                                 spacing: AppSpacing.md,
                                 runSpacing: AppSpacing.md,
-                                children: menu
-                                    .map(
-                                      (item) => SizedBox(
-                                        width:
-                                            (constraints.maxWidth -
-                                                AppSpacing.md -
-                                                340) /
-                                            2,
+                                children: [
+                                  for (var i = 0; i < menu.length; i++)
+                                    SizedBox(
+                                      width: ((constraints.maxWidth - AppSpacing.md - 340) / 2)
+                                          .clamp(220.0, 420.0),
+                                      child: AnimatedReveal(
+                                        delay: Duration(milliseconds: 40 * i),
                                         child: _MenuCard(
-                                          item: item,
-                                          quantity:
-                                              state.quantities[item.id] ?? 0,
-                                          onIncrement: () => notifier
-                                              .adjustQuantity(item.id, 1),
-                                          onDecrement: () => notifier
-                                              .adjustQuantity(item.id, -1),
+                                          item: menu[i],
+                                          quantity: state.quantities[menu[i].id] ?? 0,
+                                          onIncrement: () => notifier.adjustQuantity(menu[i].id, 1),
+                                          onDecrement: () => notifier.adjustQuantity(menu[i].id, -1),
                                         ),
                                       ),
-                                    )
-                                    .toList(),
+                                    ),
+                                ],
                               ),
                             ),
                             const SizedBox(width: AppSpacing.lg),
